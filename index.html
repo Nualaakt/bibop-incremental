@@ -1,0 +1,1678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>THE BEBOP — Incremental</title>
+<style>
+:root {
+  --bg0:#070708;--bg1:#0f0f11;--bg2:#161618;--bg3:#1e1e21;--bg4:#272729;
+  --border:rgba(255,255,255,0.055);--border2:rgba(255,255,255,0.11);--border3:rgba(200,169,110,0.22);
+  --text0:#e4e2dc;--text1:#888680;--text2:#46443f;--text3:#2c2b28;
+  --accent:#c8a96e;--accent2:#7a6040;--accent3:#3a2e18;
+  --green:#5aaf7a;--red:#b05050;--blue:#5080a0;--purple:#8060a0;--orange:#c06030;
+  --fuel:#4a90d0;--heat:#c04030;--supply:#70a050;
+  --font:'Courier New',Courier,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;}
+body{background:var(--bg0);color:var(--text0);font-family:var(--font);font-size:12px;}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.025) 2px,rgba(0,0,0,0.025) 4px);pointer-events:none;z-index:9000;}
+
+/* ── SCREEN FLASH ── */
+#screen-flash{position:fixed;inset:0;pointer-events:none;z-index:8999;opacity:0;background:rgba(200,60,40,0.18);}
+#screen-flash.flashing{animation:flashAnim 0.22s ease-out forwards;}
+@keyframes flashAnim{0%{opacity:1;}100%{opacity:0;}}
+body.shake{animation:shakeAnim 0.18s ease-out;}
+@keyframes shakeAnim{0%,100%{transform:translate(0,0);}20%{transform:translate(-3px,1px);}40%{transform:translate(3px,-1px);}60%{transform:translate(-2px,1px);}80%{transform:translate(2px,0);};}
+
+/* ── INTRO ── */
+#intro{position:fixed;inset:0;background:#000;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px;cursor:default;}
+#intro-title{font-size:32px;letter-spacing:0.22em;color:var(--accent);margin-bottom:8px;opacity:0;transition:opacity 1.4s ease;}
+#intro-title.visible{opacity:1;}
+#intro-subtitle{font-size:9px;letter-spacing:0.3em;color:var(--text2);margin-bottom:44px;opacity:0;transition:opacity 1.4s ease 0.6s;}
+#intro-subtitle.visible{opacity:1;}
+#intro-lines{max-width:520px;width:100%;text-align:left;}
+.intro-line{font-size:13px;line-height:2.1;color:var(--text1);opacity:0;transform:translateY(5px);transition:opacity 0.55s,transform 0.55s;margin-bottom:1px;}
+.intro-line.visible{opacity:1;transform:none;}
+.intro-line.accent{color:var(--accent);}
+.intro-line.dim{color:var(--text2);font-size:10px;}
+.intro-line.red{color:var(--red);}
+#intro-skip{margin-top:44px;font-size:10px;color:var(--text2);letter-spacing:0.18em;cursor:pointer;border:0.5px solid var(--border);padding:7px 20px;border-radius:3px;background:transparent;font-family:var(--font);opacity:0;transition:opacity 0.5s,color 0.18s,border-color 0.18s;}
+#intro-skip.visible{opacity:1;}
+#intro-skip:hover{color:var(--text0);border-color:var(--border2);}
+
+/* ── PRESTIGE OVERLAY ── */
+#prestige-screen{position:fixed;inset:0;background:rgba(0,0,0,0.93);z-index:800;display:none;flex-direction:column;align-items:center;justify-content:center;padding:40px;}
+#prestige-screen.show{display:flex;}
+.ps-title{font-size:22px;letter-spacing:0.18em;color:var(--accent);margin-bottom:5px;}
+.ps-sub{font-size:9px;color:var(--text2);letter-spacing:0.14em;margin-bottom:28px;}
+.ps-box{max-width:460px;width:100%;background:var(--bg1);border:0.5px solid var(--border3);border-radius:5px;padding:15px;margin-bottom:18px;font-size:11px;color:var(--text1);line-height:1.9;}
+.ps-box .hi{color:var(--accent);}
+.ps-box .wa{color:var(--red);}
+#ps-gains{color:var(--purple);margin-top:6px;}
+.ps-stars{font-size:22px;text-align:center;margin:8px 0;letter-spacing:5px;}
+.ps-btn{font-family:var(--font);font-size:11px;letter-spacing:0.12em;background:transparent;border:0.5px solid var(--accent2);color:var(--accent);padding:10px 28px;border-radius:4px;cursor:pointer;transition:all 0.18s;}
+.ps-btn:hover{background:var(--accent3);border-color:var(--accent);}
+.ps-cancel{font-family:var(--font);font-size:10px;color:var(--text2);background:transparent;border:none;cursor:pointer;margin-top:12px;padding:4px 8px;}
+.ps-cancel:hover{color:var(--text1);}
+
+/* ── MILESTONE TOAST ── */
+#ms-toast{position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:700;pointer-events:none;}
+.ms-toast-item{background:var(--bg2);border:0.5px solid var(--accent);border-radius:4px;padding:7px 18px;font-size:11px;margin-bottom:3px;color:var(--accent);text-align:center;animation:msAnim 4.2s forwards;white-space:nowrap;}
+.ms-toast-item .ms-sub{font-size:9px;color:var(--text1);letter-spacing:0.08em;margin-top:1px;}
+@keyframes msAnim{0%{opacity:0;transform:translateY(-6px);}10%{opacity:1;transform:none;}80%{opacity:1;}100%{opacity:0;}}
+
+/* ── COMBO FLASH ── */
+#combo-flash{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:600;opacity:0;font-size:22px;color:var(--accent);font-weight:bold;letter-spacing:0.1em;text-shadow:0 0 18px rgba(200,169,110,0.5);}
+#combo-flash.show{animation:comboAnim 0.85s forwards;}
+@keyframes comboAnim{0%{opacity:1;transform:translate(-50%,-50%) scale(1.15);}100%{opacity:0;transform:translate(-50%,-60%) scale(0.85);}}
+
+/* ── NOTIF ── */
+#notif{position:fixed;top:56px;right:9px;z-index:500;pointer-events:none;}
+.notif-item{background:var(--bg2);border:0.5px solid var(--accent2);border-radius:4px;padding:5px 11px;font-size:10px;margin-bottom:3px;color:var(--accent);animation:nfOut 3.2s forwards;}
+.notif-item.good{border-color:rgba(90,175,122,0.4);color:var(--green);}
+.notif-item.bad{border-color:rgba(176,80,80,0.4);color:var(--red);}
+.notif-item.info{border-color:rgba(80,128,160,0.4);color:var(--blue);}
+@keyframes nfOut{0%{opacity:1;transform:none;}75%{opacity:1;}100%{opacity:0;transform:translateX(14px);}}
+
+/* ── LAYOUT ── */
+#game{display:grid;grid-template-columns:218px 1fr 204px;grid-template-rows:44px auto 1fr 82px;gap:5px;padding:6px;height:100vh;opacity:0;transition:opacity 0.8s;}
+#game.visible{opacity:1;}
+
+/* RESOURCE BAR ROW */
+#res-row{grid-column:1/-1;display:flex;gap:5px;align-items:stretch;}
+.res-bar-panel{background:var(--bg1);border:0.5px solid var(--border);border-radius:4px;padding:5px 10px;display:flex;align-items:center;gap:8px;flex:1;}
+.res-icon{font-size:14px;flex-shrink:0;}
+.res-info{flex:1;}
+.res-label{font-size:8px;letter-spacing:0.14em;text-transform:uppercase;color:var(--text2);}
+.res-val{font-size:11px;font-weight:bold;color:var(--text0);}
+.res-track{height:4px;background:var(--bg3);border-radius:2px;margin-top:3px;position:relative;overflow:hidden;}
+.res-fill{height:100%;border-radius:2px;transition:width 0.4s;}
+.res-fill.fuel{background:var(--fuel);}
+.res-fill.supply{background:var(--supply);}
+.res-fill.heat{background:var(--heat);}
+.heat-label{font-size:8px;color:var(--heat);margin-left:4px;font-weight:bold;}
+
+/* PANEL */
+.panel{background:var(--bg1);border:0.5px solid var(--border);border-radius:5px;padding:9px;overflow:hidden;display:flex;flex-direction:column;}
+.panel-title{font-size:8px;letter-spacing:0.18em;color:var(--text2);text-transform:uppercase;margin-bottom:7px;padding-bottom:4px;border-bottom:0.5px solid var(--border);flex-shrink:0;display:flex;justify-content:space-between;align-items:center;}
+.scroll{overflow-y:auto;flex:1;}
+.scroll::-webkit-scrollbar{width:2px;}
+.scroll::-webkit-scrollbar-thumb{background:var(--border2);}
+
+/* HEADER */
+#header{grid-column:1/-1;background:var(--bg1);border:0.5px solid var(--border);border-radius:5px;padding:0 12px;display:flex;justify-content:space-between;align-items:center;position:relative;overflow:hidden;}
+#header-momentum-bar{position:absolute;bottom:0;left:0;height:2px;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width 0.35s;opacity:0.55;}
+.hdr-title{font-size:14px;font-weight:bold;letter-spacing:0.1em;color:var(--accent);}
+.hdr-sub{font-size:8px;color:var(--text2);letter-spacing:0.1em;margin-top:1px;}
+.hdr-center{display:flex;flex-direction:column;align-items:center;gap:2px;}
+.hdr-momentum-lbl{font-size:7px;letter-spacing:0.16em;color:var(--text2);text-transform:uppercase;}
+.hdr-momentum-val{font-size:10px;font-weight:bold;transition:color 0.3s;}
+.hdr-run{font-size:8px;color:var(--purple);letter-spacing:0.1em;}
+.woolong-val{font-size:16px;font-weight:bold;color:var(--accent);text-align:right;}
+.woolong-sub{font-size:8px;color:var(--text2);letter-spacing:0.08em;text-align:right;}
+
+/* TABS */
+.tab-row{display:flex;gap:2px;margin-bottom:7px;flex-shrink:0;flex-wrap:wrap;}
+.tab{font-size:9px;padding:3px 8px;border:0.5px solid var(--border);border-radius:3px;cursor:pointer;background:transparent;font-family:var(--font);color:var(--text1);transition:all 0.1s;}
+.tab:hover{border-color:var(--border2);color:var(--text0);}
+.tab.active{background:var(--bg3);border-color:var(--border2);color:var(--text0);}
+.section{display:none;}
+.section.visible{display:block;}
+
+/* BUTTONS */
+.btn{width:100%;padding:5px 8px;font-family:var(--font);font-size:11px;background:var(--bg2);border:0.5px solid var(--border);border-radius:4px;color:var(--text0);cursor:pointer;text-align:left;margin-bottom:3px;display:flex;justify-content:space-between;align-items:center;transition:background 0.1s,border-color 0.1s;}
+.btn:hover:not(:disabled){background:var(--bg3);border-color:var(--border2);}
+.btn:disabled{opacity:0.22;cursor:default;}
+.btn .cost{color:var(--text2);font-size:10px;}
+.btn.pulse{animation:bPulse 2.2s infinite;}
+@keyframes bPulse{0%,100%{border-color:var(--border);}50%{border-color:var(--accent2);}}
+.btn.danger-btn{border-color:rgba(176,80,80,0.25);}
+.btn.danger-btn:hover:not(:disabled){border-color:var(--red);background:rgba(176,80,80,0.07);}
+.btn.fuel-btn .cost{color:var(--fuel);}
+.btn.heat-btn{border-color:rgba(192,64,48,0.3);}
+
+/* STAT ROWS */
+.stat-row{display:flex;justify-content:space-between;padding:3px 0;font-size:11px;border-bottom:0.5px solid var(--border);}
+.stat-row:last-child{border-bottom:none;}
+.stat-label{color:var(--text1);}
+.stat-val{color:var(--text0);font-weight:bold;}
+.stat-val.good{color:var(--green);}
+.stat-val.warn{color:var(--accent);}
+.stat-val.bad{color:var(--red);}
+.stat-val.fuel{color:var(--fuel);}
+.stat-val.purple{color:var(--purple);}
+
+/* GOAL BAR */
+#goal-bar{background:var(--bg2);border:0.5px solid var(--border3);border-radius:4px;padding:5px 9px;margin-bottom:5px;flex-shrink:0;}
+#goal-text{font-size:10px;color:var(--accent);}
+#goal-sub{font-size:8px;color:var(--text2);margin-top:1px;}
+#goal-track{height:2px;background:var(--bg3);border-radius:1px;margin-top:4px;}
+#goal-fill{height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:1px;transition:width 0.5s;}
+
+/* CREW */
+.crew-card{border:0.5px solid var(--border);border-radius:4px;padding:6px;margin-bottom:3px;background:var(--bg2);position:relative;overflow:hidden;}
+.crew-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;}
+.crew-card.race-human::before{background:var(--blue);}
+.crew-card.race-syndicate::before{background:var(--red);}
+.crew-card.race-issp::before{background:var(--green);}
+.crew-card.race-trader::before{background:var(--orange);}
+.crew-card.race-unknown::before{background:var(--purple);}
+.crew-name{font-size:11px;font-weight:bold;color:var(--text0);}
+.crew-meta{font-size:9px;color:var(--text2);margin-top:1px;}
+.crew-stats-row{display:flex;gap:7px;margin-top:3px;}
+.cs{font-size:9px;color:var(--text1);}
+.cs b{color:var(--text0);}
+.crew-hp-bar{height:2px;background:var(--bg3);border-radius:1px;margin-top:3px;}
+.crew-hp-fill{height:100%;border-radius:1px;transition:width 0.5s,background 0.5s;}
+.crew-card.injured{opacity:0.65;}
+
+/* HIRE */
+.hire-card{border:0.5px solid var(--border);border-radius:4px;padding:6px;margin-bottom:3px;background:var(--bg2);cursor:pointer;transition:border-color 0.1s,background 0.1s;}
+.hire-card:hover:not(.cant){border-color:var(--border2);background:var(--bg3);}
+.hire-card.cant{opacity:0.3;cursor:default;}
+.hire-name{font-size:11px;font-weight:bold;color:var(--text0);}
+.hire-race-line{font-size:9px;color:var(--text2);margin-top:1px;}
+.hire-perks{font-size:9px;color:var(--text2);margin-top:2px;line-height:1.5;}
+.hire-cost-line{font-size:10px;color:var(--accent);margin-top:3px;}
+
+/* RACE TAGS */
+.rtag{display:inline-block;padding:1px 4px;border-radius:2px;font-size:8px;font-weight:bold;}
+.rtag.human{background:rgba(80,128,160,0.12);color:var(--blue);border:0.5px solid rgba(80,128,160,0.3);}
+.rtag.syndicate{background:rgba(176,80,80,0.12);color:var(--red);border:0.5px solid rgba(176,80,80,0.3);}
+.rtag.issp{background:rgba(90,175,122,0.12);color:var(--green);border:0.5px solid rgba(90,175,122,0.3);}
+.rtag.trader{background:rgba(192,96,48,0.12);color:var(--orange);border:0.5px solid rgba(192,96,48,0.3);}
+.rtag.unknown{background:rgba(128,96,160,0.12);color:var(--purple);border:0.5px solid rgba(128,96,160,0.3);}
+
+/* CREW CAP BAR */
+#crew-cap-bar{display:flex;align-items:center;gap:6px;padding:4px 0;margin-bottom:5px;font-size:9px;color:var(--text2);}
+#crew-cap-dots{display:flex;gap:2px;}
+.cap-dot{width:6px;height:6px;border-radius:1px;background:var(--bg3);border:0.5px solid var(--border);}
+.cap-dot.filled{background:var(--accent2);border-color:var(--accent);}
+.cap-dot.danger{background:var(--red);border-color:var(--red);}
+
+/* BUILDINGS */
+.bld-card{border:0.5px solid var(--border);border-radius:4px;padding:6px;margin-bottom:3px;background:var(--bg2);}
+.bld-name{font-size:11px;font-weight:bold;color:var(--text0);display:flex;justify-content:space-between;}
+.bld-desc{font-size:9px;color:var(--text2);margin-top:2px;line-height:1.5;}
+.bld-count{font-size:10px;color:var(--accent);}
+.bld-cost{font-size:9px;color:var(--text2);margin-top:3px;}
+.bld-section-title{font-size:8px;letter-spacing:0.14em;color:var(--text2);text-transform:uppercase;margin:8px 0 4px;padding-top:6px;border-top:0.5px solid var(--border);}
+.bld-section-title:first-child{margin-top:0;border-top:none;padding-top:0;}
+
+/* PLANETS */
+.planet-card{border:0.5px solid var(--border);border-radius:4px;padding:6px;margin-bottom:3px;cursor:pointer;background:var(--bg2);transition:border-color 0.1s;}
+.planet-card:hover:not(.locked){border-color:var(--border2);}
+.planet-card.active{border-color:var(--accent2);background:var(--bg3);}
+.planet-card.locked{opacity:0.38;cursor:default;}
+.p-name{font-size:11px;font-weight:bold;color:var(--text0);display:flex;align-items:center;gap:3px;flex-wrap:wrap;}
+.p-sub{font-size:9px;color:var(--text2);margin-top:1px;}
+.p-stats{display:flex;gap:8px;margin-top:4px;}
+.pst{font-size:9px;color:var(--text1);}
+.pst b{color:var(--text0);}
+.rbadge{display:inline-block;padding:1px 4px;border-radius:2px;font-size:8px;background:var(--bg3);color:var(--text2);border:0.5px solid var(--border);}
+.danger-pips{display:inline-flex;gap:2px;}
+.dpip{width:5px;height:5px;border-radius:50%;background:var(--bg3);}
+.dpip.d1{background:var(--green);}
+.dpip.d2{background:var(--accent);}
+.dpip.d3{background:var(--orange);}
+.dpip.d4,.dpip.d5{background:var(--red);}
+
+/* TECH TREE */
+#tech-tree-wrap{position:relative;width:100%;}
+#tech-tree-svg{width:100%;display:block;}
+.tn-node{cursor:pointer;}
+.tn-node.locked-node{cursor:default;}
+.tn-node.done-node rect{fill:rgba(90,175,122,0.1);stroke:rgba(90,175,122,0.4);}
+.tn-node.avail-node rect{fill:var(--bg3);stroke:var(--accent2);}
+.tn-node.avail-node:hover rect{stroke:var(--accent);fill:var(--bg4);}
+.tn-node.locked-node rect{fill:var(--bg2);stroke:rgba(255,255,255,0.04);}
+.tn-node.locked-node text{fill:rgba(70,68,63,0.8)!important;}
+
+/* INTEL */
+.tech-item{display:flex;justify-content:space-between;align-items:flex-start;padding:5px 0;border-bottom:0.5px solid var(--border);font-size:11px;gap:6px;}
+.tech-item:last-child{border-bottom:none;}
+.ti-name{font-weight:bold;color:var(--text0);}
+.ti-desc{font-size:9px;color:var(--text2);margin-top:1px;}
+.ti-done{color:var(--green);font-size:9px;white-space:nowrap;}
+.ti-soon{color:var(--text2);font-size:9px;white-space:nowrap;}
+.mini-bar{height:2px;background:var(--bg3);border-radius:1px;margin-top:3px;}
+.mini-bar-fill{height:100%;background:var(--accent2);border-radius:1px;transition:width 0.45s;}
+
+/* RACES */
+.race-item{padding:5px 0;border-bottom:0.5px solid var(--border);font-size:11px;}
+.race-item:last-child{border-bottom:none;}
+.race-name{font-weight:bold;color:var(--accent);}
+.race-desc{font-size:9px;color:var(--text1);margin-top:2px;line-height:1.5;}
+.race-unk{color:var(--text2);font-style:italic;font-size:10px;}
+
+/* EVENTS */
+.ev-card{background:var(--bg2);border:0.5px solid var(--accent2);border-radius:4px;padding:7px;margin-bottom:4px;position:relative;}
+.ev-card.urgent{border-color:rgba(176,80,80,0.6);animation:evPulse 1.4s infinite;}
+.ev-card.critical{border-color:var(--red);background:rgba(176,80,80,0.07);}
+@keyframes evPulse{0%,100%{border-color:rgba(176,80,80,0.6);}50%{border-color:rgba(176,80,80,0.2);}}
+.ev-title{font-size:11px;font-weight:bold;color:var(--accent);}
+.ev-card.urgent .ev-title,.ev-card.critical .ev-title{color:var(--red);}
+.ev-timer{font-size:8px;color:var(--red);margin-bottom:3px;letter-spacing:0.06em;}
+.ev-desc{font-size:10px;color:var(--text1);margin:3px 0 5px;line-height:1.6;}
+.ev-btns{display:flex;gap:3px;flex-wrap:wrap;}
+.ev-btns .btn{margin:0;width:auto;flex:1;padding:4px 7px;font-size:10px;}
+
+/* MILESTONES */
+.ms-entry{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:0.5px solid var(--border);font-size:10px;}
+.ms-entry:last-child{border-bottom:none;}
+.ms-name{color:var(--text1);}
+.ms-name.done{color:var(--green);text-decoration:line-through;}
+.ms-prog{color:var(--text2);font-size:9px;}
+.ms-cat{font-size:8px;letter-spacing:0.12em;text-transform:uppercase;color:var(--text2);margin:7px 0 3px;padding-top:5px;border-top:0.5px solid var(--border);}
+.ms-cat:first-child{margin-top:0;border-top:none;padding-top:0;}
+
+/* PRESTIGE UPGRADES */
+.pu-card{border:0.5px solid var(--border);border-radius:4px;padding:6px;margin-bottom:3px;background:var(--bg2);}
+.pu-card.owned{border-color:rgba(128,96,160,0.3);background:rgba(128,96,160,0.05);}
+.pu-name{font-size:11px;font-weight:bold;color:var(--purple);}
+.pu-desc{font-size:9px;color:var(--text1);margin-top:2px;}
+.pu-cost{font-size:9px;color:var(--purple);margin-top:3px;}
+
+/* LOG */
+#log-panel{grid-column:1/-1;}
+#log{font-size:10px;color:var(--text1);height:100%;overflow-y:auto;}
+#log::-webkit-scrollbar{width:2px;}
+#log::-webkit-scrollbar-thumb{background:var(--border);}
+#log div{padding:2px 0;border-bottom:0.5px solid var(--border);}
+.log-time{color:var(--text2);margin-right:5px;}
+.log-good{color:var(--green);}
+.log-warn{color:var(--accent);}
+.log-bad{color:var(--red);}
+.log-story{color:var(--text1);font-style:italic;}
+.log-prestige{color:var(--purple);}
+.log-heat{color:var(--heat);}
+.log-fuel{color:var(--fuel);}
+
+/* GALAXY */
+#galaxy-map{width:100%;height:170px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 50%,rgba(200,169,110,0.025) 0%,transparent 70%);}
+.sys-node{position:absolute;cursor:pointer;text-align:center;transform:translate(-50%,-50%);}
+.sys-dot{width:8px;height:8px;border-radius:50%;background:var(--text2);margin:0 auto 3px;border:1px solid var(--border2);transition:all 0.25s;}
+.sys-node.active .sys-dot{background:var(--accent);border-color:var(--accent);box-shadow:0 0 7px rgba(200,169,110,0.45);}
+.sys-node.locked .sys-dot{background:var(--bg3);}
+.sys-label{font-size:8px;color:var(--text1);white-space:nowrap;}
+.sys-node.locked .sys-label{color:var(--text2);}
+
+/* HEAT INDICATOR */
+#heat-warning{display:none;position:fixed;top:0;left:0;right:0;height:2px;background:var(--heat);z-index:8998;animation:heatPulse 1s infinite;}
+@keyframes heatPulse{0%,100%{opacity:0.6;}50%{opacity:1;}}
+#heat-warning.show{display:block;}
+
+/* DIVIDER */
+.div{height:0.5px;background:var(--border);margin:5px 0;}
+</style>
+</head>
+<body>
+
+<div id="screen-flash"></div>
+<div id="heat-warning"></div>
+
+<!-- ── INTRO ── -->
+<div id="intro">
+  <div id="intro-title">THE BEBOP</div>
+  <div id="intro-subtitle">BOUNTY HUNTER · TRADER · DRIFTER</div>
+  <div id="intro-lines"></div>
+  <button id="intro-skip" onclick="endIntro()">[ CLICK TO BEGIN ]</button>
+</div>
+
+<!-- ── PRESTIGE OVERLAY ── -->
+<div id="prestige-screen">
+  <div class="ps-title">SCATTER</div>
+  <div class="ps-sub">RESET · REBUILD · REMEMBER</div>
+  <div class="ps-box">
+    <div>The Bebop drifts again. Same stars. Same hunger.</div>
+    <div style="margin-top:6px;">You know this run is over. <span class="hi">Scatter</span> and carry the memory forward as <span class="hi">Drift Points</span> — permanent upgrades across all runs.</div>
+    <div style="margin-top:6px;" class="wa">⚠ All woolong, crew, buildings, tech and intel will be lost.</div>
+    <div id="ps-gains" style="margin-top:6px;"></div>
+  </div>
+  <div class="ps-stars" id="ps-stars"></div>
+  <button class="ps-btn" onclick="doPrestige()">[ SCATTER ]</button>
+  <button class="ps-cancel" onclick="closePrestige()">not yet</button>
+</div>
+
+<div id="ms-toast"></div>
+<div id="combo-flash"></div>
+<div id="notif"></div>
+
+<!-- ── GAME ── -->
+<div id="game">
+
+  <!-- HEADER -->
+  <div id="header">
+    <div>
+      <div class="hdr-title">THE BEBOP</div>
+      <div class="hdr-sub">BOUNTY HUNTER · TRADER · DRIFTER · <span id="hdr-system">SOL SYSTEM</span></div>
+    </div>
+    <div class="hdr-center">
+      <div class="hdr-momentum-lbl">MOMENTUM</div>
+      <div class="hdr-momentum-val" id="hdr-momentum">—</div>
+      <div class="hdr-run" id="hdr-run" style="display:none;"></div>
+    </div>
+    <div>
+      <div class="woolong-val" id="woolong-display">0 ₩</div>
+      <div class="woolong-sub"><span id="wps-display">0.0</span>/s · <span id="crew-count">0</span>/<span id="crew-cap-display">3</span> CREW</div>
+    </div>
+    <div id="header-momentum-bar" style="width:0%"></div>
+  </div>
+
+  <!-- RESOURCE BAR ROW -->
+  <div id="res-row">
+    <div class="res-bar-panel">
+      <div class="res-icon">⛽</div>
+      <div class="res-info">
+        <div class="res-label">FUEL</div>
+        <div class="res-val"><span id="fuel-val">50</span> / <span id="fuel-cap">100</span></div>
+        <div class="res-track"><div class="res-fill fuel" id="fuel-bar" style="width:50%"></div></div>
+      </div>
+    </div>
+    <div class="res-bar-panel">
+      <div class="res-icon">🍱</div>
+      <div class="res-info">
+        <div class="res-label">SUPPLY</div>
+        <div class="res-val"><span id="supply-val">80</span> / <span id="supply-cap">100</span></div>
+        <div class="res-track"><div class="res-fill supply" id="supply-bar" style="width:80%"></div></div>
+      </div>
+    </div>
+    <div class="res-bar-panel">
+      <div class="res-icon">🌡</div>
+      <div class="res-info">
+        <div class="res-label">HEAT <span class="heat-label" id="heat-rank">COLD</span></div>
+        <div class="res-val"><span id="heat-val">0</span> / 100</div>
+        <div class="res-track"><div class="res-fill heat" id="heat-bar" style="width:0%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEFT: SHIP CONTROLS -->
+  <div class="panel">
+    <div class="panel-title">Ship Controls <span id="combo-disp" style="font-size:9px;color:var(--accent);"></span></div>
+    <div class="tab-row">
+      <button class="tab active" id="tab-ship-actions" onclick="switchTab('ship','actions')">Actions</button>
+      <button class="tab" id="tab-ship-crew" onclick="switchTab('ship','crew')">Crew</button>
+      <button class="tab" id="tab-ship-buildings" onclick="switchTab('ship','buildings')">Ship</button>
+      <button class="tab" id="tab-ship-stats" onclick="switchTab('ship','stats')">Stats</button>
+    </div>
+    <div class="scroll">
+
+      <div id="ship-actions" class="section visible">
+        <div id="goal-bar">
+          <div id="goal-text">—</div>
+          <div id="goal-sub"></div>
+          <div id="goal-track"><div id="goal-fill" style="width:0%"></div></div>
+        </div>
+        <button class="btn pulse" id="btn-hunt" onclick="doHunt()"><span>Bounty Hunt</span><span class="cost" id="hunt-cost-lbl">+heat</span></button>
+        <button class="btn fuel-btn" id="btn-trade" onclick="doTrade()"><span>Trade Run</span><span class="cost" id="trade-cost-lbl">8 fuel</span></button>
+        <button class="btn fuel-btn" id="btn-salvage" onclick="doSalvage()"><span>Salvage Debris</span><span class="cost">4 fuel</span></button>
+        <button class="btn heat-btn" id="btn-lay-low" onclick="doLayLow()"><span>Lay Low</span><span class="cost" style="color:var(--heat)">—heat</span></button>
+        <button class="btn" id="btn-negotiate" onclick="doNegotiate()" style="display:none;"><span>Negotiate Intel</span><span class="cost">60₩</span></button>
+        <button class="btn danger-btn" id="btn-prestige" onclick="openPrestige()" style="display:none;margin-top:8px;"><span>Scatter &amp; Reset</span><span class="cost" style="color:var(--purple)">prestige</span></button>
+        <div style="margin-top:7px;" id="event-container"></div>
+      </div>
+
+      <div id="ship-crew" class="section">
+        <div id="crew-cap-bar">
+          <span>Crew: </span>
+          <div id="crew-cap-dots"></div>
+          <span id="crew-cap-text"></span>
+        </div>
+        <div style="font-size:8px;letter-spacing:0.12em;color:var(--text2);text-transform:uppercase;margin-bottom:5px;">Recruits</div>
+        <div id="hire-list"></div>
+        <button class="btn" id="btn-reroll" onclick="rerollRecruits()"><span>Refresh Recruits</span><span class="cost" id="reroll-cost-lbl">50₩</span></button>
+        <div class="div" style="margin:6px 0;"></div>
+        <div style="font-size:8px;letter-spacing:0.12em;color:var(--text2);text-transform:uppercase;margin-bottom:5px;">Active Crew</div>
+        <div id="crew-list"></div>
+      </div>
+
+      <div id="ship-buildings" class="section">
+        <div id="buildings-list"></div>
+      </div>
+
+      <div id="ship-stats" class="section"><div id="stats-list"></div></div>
+    </div>
+  </div>
+
+  <!-- CENTER: NAVIGATION -->
+  <div class="panel">
+    <div class="panel-title">Navigation · <span id="active-planet-name">Mars</span></div>
+    <div class="tab-row">
+      <button class="tab active" id="tab-nav-planets" onclick="switchTab('nav','planets')">Planets</button>
+      <button class="tab" id="tab-nav-galaxy" onclick="switchTab('nav','galaxy')">Galaxy</button>
+      <button class="tab" id="tab-nav-races" onclick="switchTab('nav','races')">Races</button>
+      <button class="tab" id="tab-nav-milestones" onclick="switchTab('nav','milestones')">Goals</button>
+    </div>
+    <div class="scroll">
+      <div id="nav-planets" class="section visible"><div id="planet-list"></div></div>
+      <div id="nav-galaxy" class="section">
+        <div id="galaxy-map"></div>
+        <div id="galaxy-info" style="margin-top:6px;font-size:10px;color:var(--text1);"></div>
+      </div>
+      <div id="nav-races" class="section"><div id="race-list"></div></div>
+      <div id="nav-milestones" class="section"><div id="milestone-list"></div></div>
+    </div>
+  </div>
+
+  <!-- RIGHT: RESEARCH -->
+  <div class="panel">
+    <div class="panel-title">Research</div>
+    <div class="tab-row">
+      <button class="tab active" id="tab-res-tech" onclick="switchTab('res','tech')">Tech Tree</button>
+      <button class="tab" id="tab-res-intel" onclick="switchTab('res','intel')">Intel</button>
+      <button class="tab" id="tab-res-prestige" onclick="switchTab('res','prestige')">Drift</button>
+    </div>
+    <div class="scroll">
+      <div id="res-tech" class="section visible">
+        <div id="tech-tree-wrap">
+          <svg id="tech-tree-svg" viewBox="0 0 190 420"></svg>
+        </div>
+      </div>
+      <div id="res-intel" class="section"><div id="intel-list"></div></div>
+      <div id="res-prestige" class="section"><div id="prestige-list"></div></div>
+    </div>
+  </div>
+
+  <!-- LOG -->
+  <div class="panel" id="log-panel">
+    <div class="panel-title">Ship Log · <span id="hint-text" style="color:var(--accent);font-size:8px;"></span></div>
+    <div id="log"></div>
+  </div>
+
+</div><!-- #game -->
+
+<script>
+// ══════════════════════════════════════════════════════════
+// INTRO — manual only, no auto-skip
+// ══════════════════════════════════════════════════════════
+const INTRO_LINES=[
+  {t:'Space is vast.',c:'accent'},
+  {t:'Most people forget that.',c:''},
+  {t:'They get comfortable — colonies, domed cities,',c:''},
+  {t:'pressurized routines. Forgetting what\'s outside.',c:''},
+  {t:' ',c:''},
+  {t:'Out past the belt, past the shipping lanes —',c:''},
+  {t:'just debris and silence and the long dark.',c:'dim'},
+  {t:' ',c:''},
+  {t:'You own a ship.',c:'accent'},
+  {t:'Barely.',c:'dim'},
+  {t:'The engine runs. The hull holds. Probably.',c:''},
+  {t:'The crew hasn\'t left yet.',c:''},
+  {t:' ',c:''},
+  {t:'There are bounties on the board.',c:''},
+  {t:'Woolong to be made. People to be found.',c:''},
+  {t:' ',c:''},
+  {t:'You\'ve been here before.',c:'accent'},
+  {t:'You\'ll be here again.',c:'red'},
+];
+let iIdx=0,iTimer=null,iDone=false,iAllShown=false;
+function startIntro(){
+  if(localStorage.getItem('bebop_intro3')){endIntro();return;}
+  document.getElementById('intro-title').classList.add('visible');
+  document.getElementById('intro-subtitle').classList.add('visible');
+  setTimeout(()=>{iTimer=setInterval(showIntroLine,460);},1100);
+}
+function showIntroLine(){
+  if(iIdx>=INTRO_LINES.length){
+    clearInterval(iTimer);iAllShown=true;
+    document.getElementById('intro-skip').classList.add('visible');
+    return;
+  }
+  const l=INTRO_LINES[iIdx++];
+  const el=document.getElementById('intro-lines');
+  const d=document.createElement('div');
+  d.className='intro-line'+(l.c?' '+l.c:'');
+  d.textContent=l.t;
+  el.appendChild(d);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>d.classList.add('visible')));
+  // Show skip after a few lines
+  if(iIdx===4)document.getElementById('intro-skip').classList.add('visible');
+}
+function endIntro(){
+  if(iDone)return;
+  iDone=true;
+  clearInterval(iTimer);
+  localStorage.setItem('bebop_intro3','1');
+  const intro=document.getElementById('intro');
+  intro.style.transition='opacity 0.8s';intro.style.opacity='0';
+  setTimeout(()=>{intro.style.display='none';document.getElementById('game').classList.add('visible');},860);
+}
+
+// ══════════════════════════════════════════════════════════
+// RACE DEFINITIONS
+// ══════════════════════════════════════════════════════════
+const RACES={
+  human:{label:'Human',wpsBase:[0.35,0.65],bonuses:{tradeBonus:0.05},hp:80,
+    flavors:['Drifter from Mars','Ex-ISSP contractor','Belt miner, retired','Former trader, no ship'],
+    desc:'Colonial standard. Reliable, adaptable, forgettable.'},
+  syndicate:{label:'Red Dragon',wpsBase:[0.55,1.1],bonuses:{huntMult:0.12,heatResist:0.1},hp:90,
+    flavors:['Red Dragon exile','Former enforcer','Syndicate dropout','Contract killer, between jobs'],
+    desc:'Criminal lineage. High risk, higher reward. They know heat.'},
+  issp:{label:'ISSP',wpsBase:[0.45,0.85],bonuses:{eventShield:0.18,salvageBonus:0.08},hp:110,
+    flavors:['ISSP deserter','Disgraced detective','Former forensics','Anti-crime unit, defected'],
+    desc:'Police background. Defensive. Lower heat from their presence.'},
+  trader:{label:'Trader Guild',wpsBase:[0.4,0.75],bonuses:{tradeBonus:0.1,fuelBonus:0.05},hp:70,
+    flavors:['Guild navigator, debt-ridden','Merchant, ship impounded','Smuggler with references','Trade route analyst'],
+    desc:'Commerce specialists. Efficient with fuel. Trade income amplified.'},
+  unknown:{label:'Unknown',wpsBase:[0.75,1.6],bonuses:{wpsMulti:0.07,supplyBonus:0.05},hp:120,
+    flavors:['Signal anomaly, humanoid','Unregistered lifeform','Deep-space find','Origin: classified'],
+    desc:'Non-human. Unusual abilities. Don\'t ask too many questions.'},
+};
+
+// ══════════════════════════════════════════════════════════
+// BUILDINGS
+// ══════════════════════════════════════════════════════════
+const BUILDING_DEFS=[
+  {id:'hangar',   name:'Crew Quarters',  cat:'crew',
+   desc:'+2 crew cap. People need somewhere to sleep.',
+   baseCost:300, costMult:2.2,
+   max:6, owned:0,
+   effect:(n)=>{ G.crewCap+=2; }},
+  {id:'fuel_depot',name:'Fuel Depot',    cat:'logistics',
+   desc:'+50 fuel cap. +0.5 fuel/s passive regen.',
+   baseCost:500, costMult:2.5,
+   max:4, owned:0,
+   effect:(n)=>{ G.fuelCap+=50; G.fuelRegen+=0.5; }},
+  {id:'supply_bay',name:'Supply Cache',  cat:'logistics',
+   desc:'+50 supply cap. Supply decays 20% slower.',
+   baseCost:700, costMult:2.8,
+   max:4, owned:0,
+   effect:(n)=>{ G.supplyCap+=50; G.supplyDecayMult=Math.max(0.2, G.supplyDecayMult-0.1); }},
+  {id:'black_mkt', name:'Black Market Terminal', cat:'trade',
+   desc:'Salvage value +50%. Unlocks black market intel.',
+   baseCost:1200, costMult:3.5,
+   max:3, owned:0,
+   effect:(n)=>{ G.salvageMult+=0.5; }},
+  {id:'signal',   name:'Signal Tower',   cat:'combat',
+   desc:'Auto-hunt every 10s. Range increases with level.',
+   baseCost:600, costMult:2.0,
+   max:5, owned:0,
+   effect:(n)=>{ if(n===1){G.autohunt=true;G.autohuntInterval=10;} else{G.autohuntInterval=Math.max(4,G.autohuntInterval-1.5);} }},
+  {id:'med_bay',  name:'Medical Bay',    cat:'crew',
+   desc:'Crew regen 0.5 HP/s. Injured crew fight at full capacity.',
+   baseCost:900, costMult:3.0,
+   max:3, owned:0,
+   effect:(n)=>{ G.crewRegen+=0.5; }},
+  {id:'shield',   name:'Heat Dissipator',cat:'combat',
+   desc:'Heat decays 50% faster. Reduces ISSP event frequency.',
+   baseCost:1500, costMult:3.5,
+   max:3, owned:0,
+   effect:(n)=>{ G.heatDecayBonus+=0.5; }},
+  {id:'trading_post',name:'Trading Post',cat:'trade',
+   desc:'Trade run income ×1.4.',
+   baseCost:2000, costMult:4.0,
+   max:4, owned:0,
+   effect:(n)=>{ G.tradeMult*=1.4; }},
+  {id:'armory',   name:'Armory',         cat:'combat',
+   desc:'Bounty yield +30%. Crew take 20% less event damage.',
+   baseCost:2500, costMult:3.8,
+   max:3, owned:0,
+   effect:(n)=>{ G.huntMult*=1.3; G.crewDmgReduce=(G.crewDmgReduce||0)+0.2; }},
+];
+function getBuildingCost(def){
+  return Math.floor(def.baseCost * Math.pow(def.costMult, def.owned));
+}
+function buyBuilding(id){
+  const b=BUILDING_DEFS.find(x=>x.id===id);
+  if(!b||b.owned>=b.max)return;
+  const cost=getBuildingCost(b);
+  if(G.woolong<cost){addLog('Not enough woolong.','bad');return;}
+  G.woolong-=cost;
+  b.owned++;
+  b.effect(b.owned);
+  addLog(b.name+' upgraded (lv'+b.owned+').','good');
+  notify(b.name+' lv'+b.owned,'good');
+  renderBuildings();renderStats();checkMilestones();
+  updateCrewCapDots();
+}
+
+// ══════════════════════════════════════════════════════════
+// TECH TREE — visual SVG nodes
+// ══════════════════════════════════════════════════════════
+// Layout: 3 branches — NAV (left), COMBAT (center), TRADE (right)
+// Each branch has up to 4 tiers
+const TECH_NODES=[
+  // NAV branch
+  {id:'nav1',    name:'Nav I',     desc:'+20% trade.',             cost:300,  branch:'nav', tier:0, x:32,  y:20,  requires:null,     effect:()=>{G.tradeBonus+=0.20;}},
+  {id:'engine1', name:'Ion Drive', desc:'Salvage +80%.',           cost:900,  branch:'nav', tier:1, x:32,  y:90,  requires:'nav1',   effect:()=>{G.salvageBonus+=0.8;}},
+  {id:'scan1',   name:'Scanner',   desc:'ISSP freq. Vesta-6.',     cost:2500, branch:'nav', tier:2, x:32,  y:160, requires:'engine1',effect:()=>{G.races[2].known=true;notify('ISSP channel.','info');renderRaces();}},
+  {id:'nav2',    name:'Nav II',    desc:'+30% trade. Proxima.',    cost:7000, branch:'nav', tier:3, x:32,  y:230, requires:'scan1',  effect:()=>{G.tradeBonus+=0.30;G.systems.proxima.unlocked=true;notify('Proxima charted.','good');renderGalaxy();}},
+  {id:'ai1',     name:'Ship AI',   desc:'Auto-salvage 12s.',       cost:35000,branch:'nav', tier:4, x:32,  y:300, requires:'nav2',   effect:()=>{G.aiSalvage=true;notify('Ship AI online.','good');}},
+  // COMBAT branch
+  {id:'hull1',   name:'Hull Plating',desc:'Crew -50% dmg.',       cost:800,  branch:'combat',tier:0, x:95, y:20,  requires:null,     effect:()=>{G.crewDmgReduce=(G.crewDmgReduce||0)+0.3;}},
+  {id:'wep1',    name:'Weapons I', desc:'Bounty ×1.5.',            cost:2000, branch:'combat',tier:1, x:95, y:90,  requires:'hull1',  effect:()=>{G.huntMult*=1.5;}},
+  {id:'cloak',   name:'Cloak',     desc:'Bounty ×2. Heat -30%.',   cost:12000,branch:'combat',tier:2, x:95, y:160, requires:'wep1',   effect:()=>{G.huntMult*=2;G.heatDecayBonus+=0.3;notify('Running silent.','good');}},
+  {id:'warp1',   name:'Warp Drive',desc:'Crew passive +40%.',      cost:18000,branch:'combat',tier:3, x:95, y:230, requires:'cloak',  effect:()=>{G.crew.forEach(c=>{const b=c.wpsContrib*0.4;G.wps+=b;c.wpsContrib+=b;});notify('Warp online.','good');}},
+  {id:'wep2',    name:'Weapons II',desc:'Bounty ×2. Heat resist.', cost:60000,branch:'combat',tier:4, x:95, y:300, requires:'warp1',  effect:()=>{G.huntMult*=2;G.heatDecayBonus+=0.5;}},
+  // TRADE branch
+  {id:'trade1',  name:'Trade Net', desc:'+15% trade bonus.',       cost:500,  branch:'trade', tier:0, x:158,y:20,  requires:null,     effect:()=>{G.tradeBonus+=0.15;}},
+  {id:'market1', name:'Market I',  desc:'Trade runs ×1.8.',        cost:1500, branch:'trade', tier:1, x:158,y:90,  requires:'trade1', effect:()=>{G.tradeMult*=1.8;}},
+  {id:'guild1',  name:'Guild Tie', desc:'Sirius Belt. Trader Guild.',cost:18000,branch:'trade',tier:2, x:158,y:160, requires:'market1',effect:()=>{G.systems.sirius.unlocked=true;G.races[3].known=true;notify('Sirius charted.','good');renderGalaxy();}},
+  {id:'market2', name:'Market II', desc:'Trade runs ×2.5.',        cost:45000,branch:'trade', tier:3, x:158,y:230, requires:'guild1', effect:()=>{G.tradeMult*=2.5;}},
+  {id:'megacorp', name:'Megacorp', desc:'Trade ×4. Supply +2/s.',  cost:150000,branch:'trade',tier:4, x:158,y:300, requires:'market2',effect:()=>{G.tradeMult*=4;G.supplyRegen+=2;}},
+];
+function renderTechTree(){
+  const svg=document.getElementById('tech-tree-svg');
+  const W=190,H=380;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  // Draw edges
+  let edgeHTML='';
+  TECH_NODES.forEach(n=>{
+    if(!n.requires)return;
+    const parent=TECH_NODES.find(x=>x.id===n.requires);
+    if(!parent)return;
+    const done=G.tech.find(x=>x.id===parent.id)?.done;
+    edgeHTML+=`<line x1="${parent.x}" y1="${parent.y+18}" x2="${n.x}" y2="${n.y-18}" stroke="${done?'rgba(200,169,110,0.3)':'rgba(255,255,255,0.04)'}" stroke-width="1"/>`;
+  });
+  // Branch labels
+  edgeHTML+=`<text x="32" y="8" text-anchor="middle" font-size="7" fill="rgba(80,128,160,0.6)" font-family="Courier New" letter-spacing="2">NAV</text>`;
+  edgeHTML+=`<text x="95" y="8" text-anchor="middle" font-size="7" fill="rgba(176,80,80,0.6)" font-family="Courier New" letter-spacing="2">COMBAT</text>`;
+  edgeHTML+=`<text x="158" y="8" text-anchor="middle" font-size="7" fill="rgba(192,96,48,0.6)" font-family="Courier New" letter-spacing="2">TRADE</text>`;
+  // Draw nodes
+  let nodeHTML='';
+  TECH_NODES.forEach(n=>{
+    const t=G.tech.find(x=>x.id===n.id);
+    const done=t?.done||false;
+    const reqOk=!n.requires||(G.tech.find(x=>x.id===n.requires)?.done)||false;
+    const canBuy=reqOk&&!done&&G.woolong>=n.cost;
+    const cls=done?'done-node':reqOk?'avail-node':'locked-node';
+    const fillColor=done?'rgba(90,175,122,0.12)':reqOk?'rgba(42,42,46,1)':'rgba(22,22,24,1)';
+    const strokeColor=done?'rgba(90,175,122,0.5)':reqOk?'rgba(122,96,64,0.8)':'rgba(255,255,255,0.04)';
+    const textColor=done?'#5aaf7a':reqOk?'#e4e2dc':'#3a3835';
+    const pct=reqOk&&!done?Math.min(100,G.woolong/n.cost*100):0;
+    const onclick=reqOk&&!done?`buyTech('${n.id}')`:'';
+    nodeHTML+=`<g class="tn-node ${cls}" onclick="${onclick}" transform="translate(${n.x},${n.y})">
+      <rect x="-26" y="-16" width="52" height="34" rx="3" fill="${fillColor}" stroke="${strokeColor}" stroke-width="0.5"/>
+      ${pct>0?`<rect x="-26" y="14" width="${52*pct/100}" height="2" rx="1" fill="rgba(122,96,64,0.6)"/>`:done?`<rect x="-26" y="14" width="52" height="2" rx="1" fill="rgba(90,175,122,0.4)"/>`:``}
+      <text x="0" y="-4" text-anchor="middle" font-size="8" font-weight="bold" fill="${textColor}" font-family="Courier New">${n.name}</text>
+      <text x="0" y="6" text-anchor="middle" font-size="7" fill="${done?'rgba(90,175,122,0.7)':reqOk?'rgba(144,142,136,1)':'rgba(70,68,63,0.6)'}" font-family="Courier New">${n.cost>=1000?Math.floor(n.cost/1000)+'K':n.cost}₩</text>
+    </g>`;
+  });
+  svg.innerHTML=edgeHTML+nodeHTML;
+}
+function buyTech(id){
+  const n=TECH_NODES.find(x=>x.id===id);
+  if(!n)return;
+  let t=G.tech.find(x=>x.id===id);
+  if(!t){t={id:id,done:false};G.tech.push(t);}
+  if(t.done||G.woolong<n.cost)return;
+  const reqOk=!n.requires||(G.tech.find(x=>x.id===n.requires)?.done)||false;
+  if(!reqOk){addLog('Prerequisite needed.','warn');return;}
+  G.woolong-=n.cost;
+  t.done=true;
+  n.effect();
+  addLog('Research: '+n.name+'.','good');
+  notify(n.name+' unlocked','good');
+  renderTechTree();renderStats();checkMilestones();
+}
+
+// ══════════════════════════════════════════════════════════
+// FUEL SYSTEM
+// ══════════════════════════════════════════════════════════
+function consumeFuel(amt){
+  const actual=Math.min(G.fuel,amt*(1-((G.tradeBonus||0)*0.05)));
+  G.fuel=Math.max(0,G.fuel-actual);
+  return actual>0;
+}
+function updateFuelDisplay(){
+  document.getElementById('fuel-val').textContent=Math.floor(G.fuel);
+  document.getElementById('fuel-cap').textContent=G.fuelCap;
+  document.getElementById('fuel-bar').style.width=(G.fuel/G.fuelCap*100)+'%';
+}
+
+// ══════════════════════════════════════════════════════════
+// SUPPLY SYSTEM
+// ══════════════════════════════════════════════════════════
+function getSupplyMult(){
+  const pct=G.supply/G.supplyCap;
+  if(pct>0.7)return 1.0;
+  if(pct>0.4)return 0.85;
+  if(pct>0.2)return 0.65;
+  if(pct>0.05)return 0.4;
+  return 0.15; // starving — severe penalty
+}
+function updateSupplyDisplay(){
+  const pct=G.supply/G.supplyCap;
+  document.getElementById('supply-val').textContent=Math.floor(G.supply);
+  document.getElementById('supply-cap').textContent=G.supplyCap;
+  document.getElementById('supply-bar').style.width=(pct*100)+'%';
+  document.getElementById('supply-bar').style.background=pct>0.4?'var(--supply)':pct>0.2?'var(--accent)':'var(--red)';
+}
+
+// ══════════════════════════════════════════════════════════
+// HEAT SYSTEM
+// ══════════════════════════════════════════════════════════
+const HEAT_RANKS=['COLD','WARM','HOT','BURNING','CRITICAL'];
+function addHeat(amt){
+  // ISSP crew reduce heat gained
+  const issp=G.crew.filter(c=>c.race==='issp').length;
+  const resist=(G.tech.find(t=>t.id==='cloak')?.done?0.3:0)+(issp*0.05);
+  G.heat=Math.min(100,G.heat+amt*(1-resist));
+}
+function getHeatRank(){return Math.min(4,Math.floor(G.heat/20));}
+function getHeatEventMult(){return 1+(G.heat/100)*1.5;}
+function getHeatYieldMult(){return 1+(G.heat/100)*0.6;} // higher heat = higher bounty yield (risk=reward)
+function updateHeatDisplay(){
+  document.getElementById('heat-val').textContent=Math.floor(G.heat);
+  document.getElementById('heat-bar').style.width=G.heat+'%';
+  const rank=HEAT_RANKS[getHeatRank()];
+  document.getElementById('heat-rank').textContent=rank;
+  const warn=document.getElementById('heat-warning');
+  if(G.heat>=80)warn.classList.add('show');
+  else warn.classList.remove('show');
+}
+function doLayLow(){
+  // Reduce heat at cost of time (no woolong, burns supply)
+  if(G.supply<5){addLog('No supplies to lie low with.','bad');return;}
+  G.supply=Math.max(0,G.supply-8);
+  const reduction=8+G.crew.length*1.5;
+  G.heat=Math.max(0,G.heat-reduction);
+  addLog('Laying low. Heat reduced by '+Math.floor(reduction)+'.','warn');
+  updateHeatDisplay();updateSupplyDisplay();renderStats();
+}
+
+// ══════════════════════════════════════════════════════════
+// RECRUIT / CREW
+// ══════════════════════════════════════════════════════════
+const CREW_NAMES=['Spike','Jet','Faye','Edward','Gren','Vicious','Julia','Mao','Electra','Vincent','Lin','Shin','Punch','Judy','Antonio','Carlos','Decker','Whitney','Ros','Laughing Bull'];
+function makeRecruit(forceRace){
+  const avail=Object.keys(RACES).filter(r=>{
+    if(r==='syndicate')return G.races.find(x=>x.id==='syndicate')?.known;
+    if(r==='issp')return G.races.find(x=>x.id==='issp')?.known;
+    if(r==='trader')return G.races.find(x=>x.id==='trader')?.known;
+    if(r==='unknown')return G.races.find(x=>x.id==='unknown')?.known;
+    return true;
+  });
+  const race=forceRace||avail[Math.floor(Math.random()*avail.length)];
+  const def=RACES[race];
+  const skill=Math.floor(Math.random()*4)+1;
+  const [wMin,wMax]=def.wpsBase;
+  const wps=+(wMin+skill*(wMax-wMin)/4).toFixed(2);
+  const name=CREW_NAMES[Math.floor(Math.random()*CREW_NAMES.length)]+'-'+(10+Math.floor(Math.random()*89));
+  const flav=def.flavors[Math.floor(Math.random()*def.flavors.length)];
+  // Parabolik cost: base×skill^1.8 × race modifier × escalator
+  const raceMod={human:1,syndicate:1.4,issp:1.2,trader:1.1,unknown:2.2}[race];
+  const baseCost=Math.floor(80*Math.pow(skill,1.8)*raceMod);
+  const escalate=1+G.crew.length*0.35+G.totalHired*0.08;
+  const cost=Math.floor(baseCost*escalate*(G.pdHireCostMult||1));
+  const hp=def.hp+skill*8;
+  return{id:Date.now()+Math.random(),name,race,skill,wps,flav,cost,hp,maxHp:hp,currentHp:hp,bonuses:def.bonuses,wpsContrib:wps};
+}
+function buildHirePool(){
+  const slots=3;
+  G.hirePool=Array.from({length:slots},()=>makeRecruit());
+}
+function rerollRecruits(){
+  const cost=G.rerollCost;
+  if(G.woolong<cost){addLog('Not enough woolong.','bad');return;}
+  G.woolong-=cost;
+  G.rerollCost=Math.floor(G.rerollCost*1.6);
+  buildHirePool();renderHireList();renderStats();
+  document.getElementById('reroll-cost-lbl').textContent=fmt(G.rerollCost)+'₩';
+}
+function hireCrew(idx){
+  const r=G.hirePool[idx];
+  if(!r)return;
+  if(G.crew.length>=G.crewCap){addLog('Crew quarters full. Build more Crew Quarters.','bad');return;}
+  if(G.woolong<r.cost){addLog('Not enough woolong.','bad');return;}
+  G.woolong-=r.cost;
+  G.totalHired++;
+  const c={...r};
+  G.crew.push(c);
+  G.wps+=c.wpsContrib;
+  // Apply race passive bonuses
+  const def=RACES[c.race];
+  if(def.bonuses.tradeBonus)G.tradeBonus+=def.bonuses.tradeBonus;
+  if(def.bonuses.salvageBonus)G.salvageBonus+=def.bonuses.salvageBonus;
+  if(def.bonuses.huntMult)G.huntMult+=def.bonuses.huntMult;
+  if(def.bonuses.wpsMulti){const add=G.wps*def.bonuses.wpsMulti;G.wps+=add;c.wpsContrib+=add;}
+  if(def.bonuses.fuelBonus)G.fuelRegen+=def.bonuses.fuelBonus*2;
+  if(def.bonuses.supplyBonus)G.supplyRegen+=def.bonuses.supplyBonus*2;
+  G.hirePool.splice(idx,1);
+  addLog(c.name+' boards. '+c.flav+'.','good');
+  checkMilestones();
+  renderHireList();renderCrewList();renderStats();updateCrewCapDots();
+}
+function updateCrewCapDots(){
+  const dots=document.getElementById('crew-cap-dots');
+  const txt=document.getElementById('crew-cap-text');
+  let html='';
+  for(let i=0;i<G.crewCap;i++){
+    const filled=i<G.crew.length;
+    const danger=filled&&G.crew[i]&&G.crew[i].currentHp<G.crew[i].maxHp*0.3;
+    html+=`<div class="cap-dot ${filled?(danger?'danger':'filled'):''}"></div>`;
+  }
+  dots.innerHTML=html;
+  txt.textContent=G.crew.length+'/'+G.crewCap;
+  document.getElementById('crew-count').textContent=G.crew.length;
+  document.getElementById('crew-cap-display').textContent=G.crewCap;
+}
+
+// ══════════════════════════════════════════════════════════
+// MILESTONES
+// ══════════════════════════════════════════════════════════
+const MS_DEFS=[
+  {id:'e1k',  cat:'earn', label:'First Thousand',      check:()=>G.totalEarned>=1000,    reward:'+0.3/s',story:'A thousand woolong. Almost covers the fuel bill.',bonus:()=>{G.wps+=0.3;}},
+  {id:'e10k', cat:'earn', label:'Running Numbers',     check:()=>G.totalEarned>=10000,   reward:'+5% all',story:'The board is starting to make sense.',bonus:()=>{G.wps*=1.05;G.huntMult*=1.05;G.tradeMult*=1.05;}},
+  {id:'e100k',cat:'earn', label:'Real Money',          check:()=>G.totalEarned>=100000,  reward:'+10% all',story:'Real bounty hunter hours. Spike would be proud.',bonus:()=>{G.wps*=1.1;G.huntMult*=1.1;G.tradeMult*=1.1;}},
+  {id:'e1m',  cat:'earn', label:'The Long Haul',       check:()=>G.totalEarned>=1000000, reward:'+15% all',story:'A million woolong and nowhere particular to spend it.',bonus:()=>{G.wps*=1.15;G.huntMult*=1.15;G.tradeMult*=1.15;}},
+  {id:'e10m', cat:'earn', label:'Gate of Truth',       check:()=>G.totalEarned>=10000000,reward:'Prestige unlocked',story:'The numbers stopped meaning anything. Then they meant everything.',bonus:()=>{document.getElementById('btn-prestige').style.display='';}},
+  {id:'c1',   cat:'crew', label:'Not Alone',           check:()=>G.crew.length>=1,       reward:'+0.3/s',story:'Someone else on board. The silence is different now.',bonus:()=>{G.wps+=0.3;}},
+  {id:'c3',   cat:'crew', label:'Skeleton Crew',       check:()=>G.crew.length>=3,       reward:'+10% hunt',story:'Three people who shouldn\'t trust each other. They do.',bonus:()=>{G.huntMult*=1.1;}},
+  {id:'c5',   cat:'crew', label:'Full Ship',           check:()=>G.crew.length>=5,       reward:'+15% passive',story:'The Bebop is loud again.',bonus:()=>{G.wps*=1.15;}},
+  {id:'c8',   cat:'crew', label:'Too Many Hunters',    check:()=>G.crew.length>=8,       reward:'+20% all',story:'This is either a crew or a problem. Probably both.',bonus:()=>{G.wps*=1.2;G.huntMult*=1.2;}},
+  {id:'b1',   cat:'ship', label:'First Upgrade',       check:()=>BUILDING_DEFS.some(b=>b.owned>0),reward:'+5% passive',story:'The Bebop grows.',bonus:()=>{G.wps*=1.05;}},
+  {id:'b5',   cat:'ship', label:'Proper Ship',         check:()=>BUILDING_DEFS.reduce((a,b)=>a+b.owned,0)>=5,reward:'+10% all',story:'Starting to look like a real operation.',bonus:()=>{G.wps*=1.1;G.huntMult*=1.1;}},
+  {id:'p_titan',cat:'explore',label:'Titan Routes',   check:()=>G.planets.find(p=>p.id==='titan')?.unlocked,reward:'+20% trade',bonus:()=>{G.tradeBonus+=0.2;}},
+  {id:'p_prox',cat:'explore',label:'Proxima System',  check:()=>G.systems.proxima?.unlocked,reward:'+25% hunt',bonus:()=>{G.huntMult*=1.25;}},
+  {id:'p_sir',cat:'explore',label:'Sirius Belt',      check:()=>G.systems.sirius?.unlocked,reward:'+30% all',bonus:()=>{G.wps*=1.3;G.huntMult*=1.3;G.tradeMult*=1.3;}},
+  {id:'pr1',  cat:'prestige',label:'First Scatter',   check:()=>G.prestigeCount>=1,     reward:'Drift tree',story:'You came back. Of course you did.'},
+  {id:'pr3',  cat:'prestige',label:'Three Lives',      check:()=>G.prestigeCount>=3,     reward:'Galactic access',story:'Three times and the Bebop still runs.'},
+];
+const seenMs=new Set();
+function checkMilestones(){
+  MS_DEFS.forEach(ms=>{
+    if(seenMs.has(ms.id)||!ms.check())return;
+    seenMs.add(ms.id);
+    if(ms.bonus)ms.bonus();
+    if(ms.story)addLog(ms.story,'story');
+    showMsToast(ms);
+    renderStats();
+  });
+}
+function showMsToast(ms){
+  const t=document.getElementById('ms-toast');
+  const d=document.createElement('div');
+  d.className='ms-toast-item';
+  d.innerHTML=`▶ ${ms.label}<div class="ms-sub">${ms.reward||''}</div>`;
+  t.appendChild(d);
+  setTimeout(()=>d.remove(),4400);
+  notify('MILESTONE: '+ms.label,'good');
+}
+function renderMilestones(){
+  const cats=['earn','crew','ship','explore','prestige'];
+  const catNames={earn:'Income',crew:'Crew',ship:'Ship',explore:'Exploration',prestige:'Prestige'};
+  let html='';
+  cats.forEach(cat=>{
+    const ms=MS_DEFS.filter(m=>m.cat===cat);
+    if(!ms.length)return;
+    html+=`<div class="ms-cat">${catNames[cat]}</div>`;
+    ms.forEach(m=>{
+      const done=seenMs.has(m.id);
+      let prog='';
+      if(!done){
+        if(m.id.startsWith('e')){const t=parseFloat(m.id.slice(1).replace('m','000000').replace('k','000'));prog=fmt(G.totalEarned)+'/'+fmt(t);}
+        else if(m.id.startsWith('c')&&!m.id.startsWith('cr')){prog=G.crew.length+'/'+(m.id==='c1'?1:m.id==='c3'?3:m.id==='c5'?5:8);}
+      }
+      html+=`<div class="ms-entry"><span class="ms-name${done?' done':''}">${m.label}</span><span class="${done?'log-good':'ms-prog'}">${done?'✓':prog}</span></div>`;
+    });
+  });
+  document.getElementById('milestone-list').innerHTML=html;
+}
+
+// ══════════════════════════════════════════════════════════
+// GOAL SEQUENCE
+// ══════════════════════════════════════════════════════════
+const GOALS=[
+  {text:'First bounty',sub:'Hit Bounty Hunt',check:()=>G.totalEarned>0,t:()=>1,c:()=>G.totalEarned>0?1:0},
+  {text:'Get fuel',sub:'Buy fuel from the Actions tab',check:()=>G.fuel>20||G.totalEarned>50,t:()=>1,c:()=>G.fuel>20?1:0},
+  {text:'Earn 200₩',sub:'Hire your first crew member',check:()=>G.woolong>=200||G.crew.length>0,t:()=>200,c:()=>Math.min(G.woolong,200)},
+  {text:'Hire crew',sub:'Someone to share the silence',check:()=>G.crew.length>=1,t:()=>1,c:()=>G.crew.length},
+  {text:'Research Nav Charts I',sub:'Boost trade income +20%',check:()=>G.tech.find(t=>t.id==='nav1')?.done,t:()=>1,c:()=>G.tech.find(t=>t.id==='nav1')?.done?1:0},
+  {text:'Build Signal Tower',sub:'Automate the hunt',check:()=>BUILDING_DEFS.find(b=>b.id==='signal')?.owned>0,t:()=>1,c:()=>BUILDING_DEFS.find(b=>b.id==='signal')?.owned>0?1:0},
+  {text:'Unlock Titan',sub:'Better routes, better money',check:()=>G.planets.find(p=>p.id==='titan')?.unlocked,t:()=>1,c:()=>G.planets.find(p=>p.id==='titan')?.unlocked?1:0},
+  {text:'3 crew members',sub:'A skeleton crew',check:()=>G.crew.length>=3,t:()=>3,c:()=>G.crew.length},
+  {text:'Reach 10K₩ passive',sub:'The Bebop pays for itself',check:()=>G.totalEarned>=10000,t:()=>10000,c:()=>Math.min(G.totalEarned,10000)},
+  {text:'Unlock Proxima',sub:'Leave Sol behind',check:()=>G.systems.proxima?.unlocked,t:()=>1,c:()=>G.systems.proxima?.unlocked?1:0},
+  {text:'5 crew members',sub:'Full ship, full trouble',check:()=>G.crew.length>=5,t:()=>5,c:()=>G.crew.length},
+  {text:'Reach 100K₩ total',sub:'Real bounty hunter money',check:()=>G.totalEarned>=100000,t:()=>100000,c:()=>Math.min(G.totalEarned,100000)},
+  {text:'Unlock Sirius Belt',sub:'Guild territory',check:()=>G.systems.sirius?.unlocked,t:()=>1,c:()=>G.systems.sirius?.unlocked?1:0},
+  {text:'Reach 10M₩ total',sub:'Prestige threshold',check:()=>G.totalEarned>=10000000,t:()=>10000000,c:()=>Math.min(G.totalEarned,10000000)},
+  {text:'Scatter & Rebuild',sub:'The cycle begins',check:()=>G.prestigeCount>=1,t:()=>1,c:()=>G.prestigeCount},
+];
+function updateGoal(){
+  const g=GOALS.find(g=>!g.check());
+  if(!g){document.getElementById('goal-text').textContent='All goals complete.';document.getElementById('goal-sub').textContent='';document.getElementById('goal-fill').style.width='100%';return;}
+  document.getElementById('goal-text').textContent='▶ '+g.text;
+  document.getElementById('goal-sub').textContent=g.sub;
+  const t=g.t(),c=g.c();
+  document.getElementById('goal-fill').style.width=(t===1?(c>=1?100:0):Math.min(100,c/t*100))+'%';
+}
+
+// ══════════════════════════════════════════════════════════
+// MOMENTUM / COMBO
+// ══════════════════════════════════════════════════════════
+let momentum=0,combo=0,comboTimer=0,lastAction=0;
+const COMBO_WIN=3.2;
+const M_LABELS=['—','DRIFTING','RUNNING','HUNTING','BLAZING','CRITICAL'];
+function addMomentum(baseAmt){
+  const now=G.tick;
+  if(now-lastAction<COMBO_WIN){
+    combo++;comboTimer=COMBO_WIN;
+    if(combo>=3){
+      const bonus=Math.floor(baseAmt*combo*0.12);
+      if(bonus>0){earn(bonus,'COMBO ×'+combo+' bonus:');showComboFlash('×'+combo+' COMBO');}
+    }
+  }else{combo=1;}
+  lastAction=now;
+  momentum=Math.min(100,momentum+8+combo*2);
+}
+function showComboFlash(t){
+  const el=document.getElementById('combo-flash');
+  el.textContent=t;el.className='show';
+  setTimeout(()=>el.className='',900);
+}
+function tickMomentum(dt){
+  momentum=Math.max(0,momentum-dt*3.5);
+  if(comboTimer>0){comboTimer-=dt;if(comboTimer<=0)combo=0;}
+  const idx=Math.min(5,Math.floor(momentum/20));
+  const el=document.getElementById('hdr-momentum');
+  el.textContent=M_LABELS[idx];
+  el.style.color=idx>=4?'var(--red)':idx>=3?'var(--orange)':idx>=2?'var(--accent)':'var(--text2)';
+  document.getElementById('header-momentum-bar').style.width=momentum+'%';
+  document.getElementById('combo-disp').textContent=combo>=2?'COMBO ×'+combo:'';
+}
+
+// ══════════════════════════════════════════════════════════
+// SCREEN EFFECTS
+// ══════════════════════════════════════════════════════════
+function screenShake(){
+  document.body.classList.remove('shake');
+  void document.body.offsetWidth;
+  document.body.classList.add('shake');
+  setTimeout(()=>document.body.classList.remove('shake'),200);
+}
+function screenFlash(){
+  const el=document.getElementById('screen-flash');
+  el.classList.remove('flashing');
+  void el.offsetWidth;
+  el.classList.add('flashing');
+}
+function huntEffect(){screenShake();screenFlash();}
+
+// ══════════════════════════════════════════════════════════
+// EVENTS — timed, dangerous
+// ══════════════════════════════════════════════════════════
+const STORY_LINES=[
+  'The stars don\'t care about your bounty.',
+  'Nothing out there but time and cold.',
+  'Another day in the drift.',
+  'The Bebop creaks in the dark. It always does.',
+  'Somewhere a bounty board updates. Names and prices.',
+  'You remember someone who used to sit in that chair.',
+  'The fridge is empty. Again.',
+  'Ein would have been useful right now.',
+];
+const EV_POOL=[
+  {id:'ev_dragon',title:'Red Dragon Sighting',
+   desc:'A syndicate freighter drifting nearby. Could be a trap. Could be money.',urgent:false,
+   choices:[
+     {label:'Board it (+700₩, risk)',fn:()=>{addHeat(10);if(Math.random()>0.4){earn(700,'Freighter cleared.');}else{loseW(Math.floor(G.woolong*0.08),'Ambushed: ');crewHit(25,'Red Dragon');}},},
+     {label:'Ignore',fn:()=>addLog('You watch it drift past.','warn')},
+   ]},
+  {id:'ev_issp',title:'ISSP Checkpoint',
+   desc:'Police frigate scanning all traffic. Your manifest is... incomplete.',urgent:true,timeLimit:18,
+   choices:[
+     {label:'Bribe (-150₩)',fn:()=>{if(G.woolong>=150){G.woolong-=150;addLog('Bribed through.','warn');}else{loseW(100,'Fine: ');addHeat(15);}}},
+     {label:'Comply (slow)',fn:()=>{addLog('Inspection passed. Lost time.','warn');G.woolong=Math.max(0,G.woolong-50);}},
+     {label:'Run (heat+risk)',fn:()=>{addHeat(20);if(Math.random()>0.45){addLog('Escaped. ISSP won\'t forget.','warn');}else{loseW(250,'Caught: ');crewHit(35,'ISSP pursuit');}}},
+   ]},
+  {id:'ev_derelict',title:'Derelict Freighter',
+   desc:'Abandoned hauler, still pressurized. Treasure or trap.',urgent:false,
+   choices:[
+     {label:'Full salvage (+350₩)',fn:()=>{if(G.fuel>=6){consumeFuel(6);earn(350,'Derelict stripped.');}else{earn(100,'Partial salvage.')}}},
+     {label:'Quick grab (+120₩)',fn:()=>earn(120,'Quick salvage.')},
+     {label:'Leave it',fn:()=>addLog('Some things are better untouched.')},
+   ]},
+  {id:'ev_lead',title:'Anonymous Bounty Lead',
+   desc:'High-value target, no verification. These go wrong as often as they go right.',urgent:true,timeLimit:14,
+   choices:[
+     {label:'Pursue (+1500₩, high risk)',fn:()=>{addHeat(15);if(Math.random()>0.35){earn(1500,'Target apprehended.');}else{loseW(150,'Trap: ');crewHit(30,'Bounty trap');}}},
+     {label:'Verify (+500₩, safe)',fn:()=>earn(500,'Verified lead.')},
+     {label:'Pass',fn:()=>addLog('Too anonymous. You pass.')},
+   ]},
+  {id:'ev_refugee',title:'Refugee Vessel',
+   desc:'Overcrowded transport, failing life support.',urgent:false,
+   choices:[
+     {label:'Give fuel (-40 fuel)',fn:()=>{if(G.fuel>=40){G.fuel-=40;G.wps*=1.02;addLog('Fuel donated. Crew morale up.','good');}else addLog('Not enough fuel to spare.','bad');}},
+     {label:'Give supplies (-30 supply)',fn:()=>{if(G.supply>=30){G.supply-=30;earn(200,'Grateful payout.');addLog('Supplies shared.','good');}else addLog('No supplies to give.','bad');}},
+     {label:'Ignore',fn:()=>addLog('You look away. Space is cold.')},
+   ]},
+  {id:'ev_engine',title:'Engine Malfunction',
+   desc:'Coolant leak in the port thruster. Patch it now or cascade.',urgent:true,timeLimit:22,
+   choices:[
+     {label:'Emergency patch (-250₩)',fn:()=>{if(G.woolong>=250){G.woolong-=250;addLog('Patched. Nominal.','good');}else{G.wps=Math.max(0,G.wps*0.7);addLog('Couldn\'t patch. Passive -30%.','bad');}}},
+     {label:'Use fuel bypass (-60 fuel)',fn:()=>{if(G.fuel>=60){consumeFuel(60);addLog('Fuel bypass held.','warn');}else{G.wps*=0.8;addLog('Insufficient fuel. Degraded.','bad');}}},
+     {label:'Ignore (risk)',fn:()=>{if(Math.random()>0.4){addLog('Held together.','warn');}else{crewHit(60,'Engine explosion');loseW(Math.floor(G.woolong*0.12),'Repairs: ');}}}
+   ]},
+  {id:'ev_syndicate',title:'Syndicate Offer',
+   desc:'Red Dragon runner with a job. High pay, no questions asked.',urgent:false,
+   requires:'syndicate',
+   choices:[
+     {label:'Take job (+2500₩, +heat)',fn:()=>{earn(2500,'Syndicate job.');addHeat(20);}},
+     {label:'Counter-offer (+900₩)',fn:()=>earn(900,'Negotiated rate.')},
+     {label:'Decline',fn:()=>addLog('Not today.')},
+   ]},
+  {id:'ev_signal',title:'Unknown Signal',
+   desc:'Deep-space ping on a frequency that shouldn\'t exist.',urgent:false,
+   choices:[
+     {label:'Investigate (+random)',fn:()=>{const r=Math.random();if(r<0.2){loseW(300,'Signal trap: ');}else if(r<0.6){earn(Math.floor(600+Math.random()*1200),'Signal source.');}else{G.wps+=1.5;addLog('Alien tech. Passive +1.5/s.','good');}}},
+     {label:'Log and move',fn:()=>addLog('Logged. Filed. Forgotten.')},
+   ]},
+  {id:'ev_beef',title:'Bell Pepper Beef',
+   desc:'Jet found something in the stores. No beef, of course. Never any beef. But for a moment the Bebop smells like home.',urgent:false,
+   choices:[
+     {label:'Eat (supply -20, momentum +30)',fn:()=>{if(G.supply>=20){G.supply-=20;momentum=Math.min(100,momentum+30);addLog('The fridge wasn\'t empty after all. For once.','story');}else addLog('Not enough supplies.','bad');}},
+     {label:'Save it for later',fn:()=>addLog('You put it back. Later, maybe.')},
+   ]},
+];
+function evPool(){return EV_POOL.filter(e=>!e.requires||(e.requires==='syndicate'&&G.races.find(r=>r.id==='syndicate')?.known));}
+function spawnEvent(){
+  if(G.events.length>=2)return;
+  const pool=evPool().filter(e=>!G.events.find(x=>x.id===e.id));
+  if(!pool.length)return;
+  // Higher heat = more urgent/dangerous events
+  const heat=getHeatRank();
+  const urgentPool=pool.filter(e=>e.urgent);
+  const normalPool=pool.filter(e=>!e.urgent);
+  const pick=(heat>=3&&urgentPool.length&&Math.random()<0.5)?urgentPool[Math.floor(Math.random()*urgentPool.length)]:pool[Math.floor(Math.random()*pool.length)];
+  const ev={...pick,choices:pick.choices.map(c=>({...c}))};
+  if(ev.timeLimit)ev.timeLeft=ev.timeLimit*(1-(heat*0.08)); // heat compresses timers
+  G.events.push(ev);
+  if(ev.urgent)addLog('⚠ '+ev.title,'bad');
+  renderEvents();
+}
+function resolveEvent(i,ci){
+  const ev=G.events[i];if(!ev)return;
+  ev.choices[ci].fn();
+  G.events.splice(i,1);
+  renderEvents();renderStats();checkMilestones();
+}
+function tickEvents(dt){
+  let ch=false;
+  G.events=G.events.filter(ev=>{
+    if(ev.timeLeft===undefined)return true;
+    ev.timeLeft-=dt;
+    if(ev.timeLeft<=0){
+      addLog('⚠ '+ev.title+' — timed out.','bad');
+      if(ev.id==='ev_issp'){loseW(Math.floor(G.woolong*0.18),'ISSP fine: ');addHeat(10);}
+      else if(ev.id==='ev_lead'){crewHit(45,'Timeout');}
+      else if(ev.id==='ev_engine'){G.wps=Math.max(0,G.wps*0.7);crewHit(40,'Engine');}
+      ch=true;return false;
+    }
+    return true;
+  });
+  if(ch)renderEvents();
+}
+function renderEvents(){
+  const el=document.getElementById('event-container');
+  if(!G.events.length){el.innerHTML='';return;}
+  el.innerHTML=G.events.map((ev,i)=>`
+    <div class="ev-card${ev.urgent?' urgent':''}${ev.timeLeft!==undefined&&ev.timeLeft<7?' critical':''}">
+      <div class="ev-title">${ev.title}</div>
+      ${ev.timeLeft!==undefined?`<div class="ev-timer">⏱ ${Math.ceil(ev.timeLeft)}s</div>`:''}
+      <div class="ev-desc">${ev.desc}</div>
+      <div class="ev-btns">${ev.choices.map((c,j)=>`<button class="btn" onclick="resolveEvent(${i},${j})">${c.label}</button>`).join('')}</div>
+    </div>`).join('');
+}
+function crewHit(dmg,src){
+  if(!G.crew.length)return;
+  const reduce=G.crewDmgReduce||0;
+  const actual=Math.floor(dmg*(1-reduce));
+  const t=G.crew[Math.floor(Math.random()*G.crew.length)];
+  t.currentHp=Math.max(0,t.currentHp-actual);
+  addLog(t.name+' hit: '+actual+' dmg ('+src+').','bad');
+  if(t.currentHp===0){
+    addLog(t.name+' is out of action.','bad');
+    G.wps=Math.max(0,G.wps-t.wpsContrib);
+    G.crew=G.crew.filter(c=>c.id!==t.id);
+    notify(t.name+' lost','bad');
+    updateCrewCapDots();
+  }
+  renderCrewList();
+}
+function loseW(amt,msg){
+  const lost=Math.min(G.woolong,amt);
+  G.woolong=Math.max(0,G.woolong-lost);
+  addLog(msg+fmt(lost)+'₩','bad');
+  notify('-'+fmt(lost)+'₩','bad');
+}
+
+// ══════════════════════════════════════════════════════════
+// PRESTIGE
+// ══════════════════════════════════════════════════════════
+const PRESTIGE_UPS=[
+  {id:'p_wps1',  name:'Ghost Signal',      desc:'Start with +2/s passive.',    cost:1,owned:false,eff:()=>{G.wps+=2;}},
+  {id:'p_hunt1', name:'Muscle Memory',     desc:'Bounty yield +50%.',          cost:1,owned:false,eff:()=>{G.huntMult*=1.5;}},
+  {id:'p_crew1', name:'Old Contacts',      desc:'First hire is free.',         cost:1,owned:false,eff:()=>{G.pdFreeFirst=true;}},
+  {id:'p_start1',name:'Pocket Woolong',    desc:'Start with 500₩.',            cost:1,owned:false,eff:()=>{G.woolong+=500;}},
+  {id:'p_fuel1', name:'Full Tank',         desc:'Start with full fuel.',       cost:1,owned:false,eff:()=>{G.fuel=G.fuelCap;}},
+  {id:'p_trade1',name:'Trade Instinct',    desc:'+30% trade from start.',      cost:2,owned:false,req:'p_start1',eff:()=>{G.tradeBonus+=0.3;}},
+  {id:'p_wps2',  name:'Engine Echo',       desc:'Start with +10/s passive.',   cost:2,owned:false,req:'p_wps1',eff:()=>{G.wps+=10;}},
+  {id:'p_heat1', name:'Cold Blooded',      desc:'Heat starts at 0, decays 2× faster.',cost:2,owned:false,eff:()=>{G.heat=0;G.heatDecayBonus+=1;}},
+  {id:'p_cap1',  name:'Remembered Routes', desc:'Titan unlocked from start.',  cost:2,owned:false,eff:()=>{const p=G.planets.find(x=>x.id==='titan');if(p)p.unlocked=true;}},
+  {id:'p_hire1', name:'Crew Discount',     desc:'Hire cost -30%.',             cost:2,owned:false,eff:()=>{G.pdHireCostMult=0.7;}},
+  {id:'p_wps3',  name:'Drift Current',     desc:'Passive +5% per prestige.',   cost:3,owned:false,req:'p_wps2',eff:()=>{G.wps*=1+G.prestigeCount*0.05;}},
+  {id:'p_supply1',name:'Iron Stomach',     desc:'Supply decays 50% slower.',   cost:2,owned:false,eff:()=>{G.supplyDecayMult*=0.5;}},
+  {id:'p_all1',  name:'Veteran Instinct',  desc:'+25% all income.',            cost:4,owned:false,eff:()=>{G.wps*=1.25;G.huntMult*=1.25;G.tradeMult*=1.25;}},
+  {id:'p_prox1', name:'Known Territories', desc:'Proxima unlocked from start.',cost:4,owned:false,eff:()=>{G.systems.proxima.unlocked=true;}},
+  {id:'p_bld1',  name:'Salvaged Parts',    desc:'Start with 1 free building.',  cost:3,owned:false,eff:()=>{G.pdFreeBuild=true;}},
+];
+let dp=0;
+function calcDP(){
+  let p=1;
+  if(G.totalEarned>=5e7)p+=1;
+  if(G.totalEarned>=1e8)p+=2;
+  if(G.crew.length>=5)p+=1;
+  if(G.crew.length>=8)p+=1;
+  if(BUILDING_DEFS.reduce((a,b)=>a+b.owned,0)>=5)p+=1;
+  if(Object.values(G.systems).filter(s=>s.unlocked).length>=3)p+=1;
+  return p;
+}
+function openPrestige(){
+  if(!seenMs.has('e10m')&&G.totalEarned<10000000){addLog('Not ready yet.','warn');return;}
+  const gain=calcDP();
+  document.getElementById('ps-gains').textContent='You will gain '+gain+' Drift Point'+(gain===1?'':'s')+'. Total: '+(dp+gain);
+  const filled='★'.repeat(Math.min(G.prestigeCount+1,10));
+  const empty='☆'.repeat(Math.max(0,10-G.prestigeCount-1));
+  document.getElementById('ps-stars').innerHTML=`<span style="color:var(--accent)">${filled}</span><span style="color:var(--text2)">${empty}</span>`;
+  document.getElementById('prestige-screen').classList.add('show');
+}
+function closePrestige(){document.getElementById('prestige-screen').classList.remove('show');}
+function doPrestige(){
+  const gain=calcDP();
+  dp+=gain;
+  G.prestigeCount++;
+  const savedPd={...G.prestigeData};
+  fullReset();
+  G.prestigeData=savedPd;
+  PRESTIGE_UPS.filter(p=>p.owned).forEach(p=>p.eff());
+  closePrestige();
+  addLog('Scattered. Run '+G.prestigeCount+' begins.','prestige');
+  addLog('Drift Points: '+dp,'prestige');
+  seenMs.add('pr_'+G.prestigeCount);
+  checkMilestones();
+  renderAll();
+  if(G.prestigeCount>0){document.getElementById('hdr-run').style.display='';document.getElementById('hdr-run').textContent='RUN '+G.prestigeCount+' · '+dp+'dp';}
+}
+function fullReset(){
+  G.woolong=0;G.wps=0;G.tick=0;G.totalEarned=0;
+  G.crew=[];G.hirePool=[];G.rerollCost=50;G.totalHired=0;
+  G.tradeBonus=0;G.salvageBonus=0;G.tradeMult=1;G.salvageMult=1;G.huntMult=1;
+  G.autohunt=false;G.autohuntTimer=0;G.negotiate=false;G.aiSalvage=false;G.aiSalvageTimer=0;
+  G.activeSystem='sol';G.activePlanetId='mars';
+  G.fuel=50;G.fuelCap=100;G.fuelRegen=0.2;
+  G.supply=80;G.supplyCap=100;G.supplyRegen=0;G.supplyDecayMult=1;
+  G.heat=0;G.heatDecayBonus=0;
+  G.crewCap=3;G.crewRegen=0;G.crewDmgReduce=0;
+  G.autohuntInterval=10;G.pdHireCostMult=1;G.pdFreeFirst=false;G.pdFreeBuild=false;
+  G.prestigeData={};
+  document.getElementById('active-planet-name').textContent='Mars';
+  document.getElementById('hdr-system').textContent='SOL SYSTEM';
+  document.getElementById('btn-negotiate').style.display='none';
+  document.getElementById('btn-prestige').style.display='none';
+  G.planets.forEach(p=>{p.unlocked=p.id==='mars'||p.id==='ganymede';p.active=p.id==='mars';});
+  Object.keys(G.systems).forEach(k=>{G.systems[k].unlocked=k==='sol';});
+  G.races.forEach((r,i)=>{r.known=i===0;});
+  G.tech=[];
+  BUILDING_DEFS.forEach(b=>{b.owned=0;});
+  G.events=[];G.eventTimer=0;
+  seenMs.clear();
+  momentum=0;combo=0;comboTimer=0;
+  buildHirePool();
+}
+function renderPrestigeList(){
+  if(dp===0&&G.prestigeCount===0){
+    document.getElementById('prestige-list').innerHTML='<div style="font-size:10px;color:var(--text2);padding:6px 0;line-height:1.9;">Drift Points earned by Scattering.<br>Unlock Prestige at 10M₩ total.</div>';
+    return;
+  }
+  let html=`<div style="font-size:10px;color:var(--text1);margin-bottom:7px;">Available: <b style="color:var(--purple)">${dp} dp</b></div>`;
+  PRESTIGE_UPS.forEach(p=>{
+    if(!p.owned&&p.req&&!PRESTIGE_UPS.find(x=>x.id===p.req)?.owned)return;
+    const can=!p.owned&&dp>=p.cost;
+    html+=`<div class="pu-card${p.owned?' owned':''}">
+      <div class="pu-name">${p.name}${p.owned?' <span style="color:var(--green);font-size:9px;">✓</span>':''}</div>
+      <div class="pu-desc">${p.desc}</div>
+      <div class="pu-cost">${p.owned?'acquired':'Cost: '+p.cost+' dp'}</div>
+      ${!p.owned?`<button class="btn" style="margin-top:4px;font-size:10px;" onclick="buyDrift('${p.id}')" ${can?'':'disabled'}>${can?'Acquire':'Need '+p.cost+' dp'}</button>`:''}
+    </div>`;
+  });
+  document.getElementById('prestige-list').innerHTML=html;
+}
+function buyDrift(id){
+  const p=PRESTIGE_UPS.find(x=>x.id===id);
+  if(!p||p.owned||dp<p.cost)return;
+  dp-=p.cost;p.owned=true;p.eff();
+  addLog('Drift: '+p.name,'prestige');notify(p.name,'good');
+  renderPrestigeList();renderStats();
+}
+
+// ══════════════════════════════════════════════════════════
+// HINTS
+// ══════════════════════════════════════════════════════════
+const HINTS=[
+  {id:'h0',check:()=>G.totalEarned===0,text:'Hit Bounty Hunt to earn your first woolong.'},
+  {id:'h1',check:()=>G.totalEarned>15&&G.fuel<20,text:'Fuel is low — trade runs need it. Buy fuel.'},
+  {id:'h2',check:()=>G.woolong>=150&&!G.crew.length,text:'Hire crew from the Crew tab — passive income.'},
+  {id:'h3',check:()=>G.supply<30&&G.crew.length>0,text:'Supply is low — crew bonuses degrading.'},
+  {id:'h4',check:()=>G.heat>60,text:'Heat critical — ISSP events incoming. Lay Low.'},
+  {id:'h5',check:()=>G.crewCap<=G.crew.length&&G.woolong>500,text:'Crew cap reached — build Crew Quarters.'},
+];
+let shownH=new Set(),lastH='';
+function updateHint(){
+  const h=HINTS.find(x=>!shownH.has(x.id)&&x.check());
+  const el=document.getElementById('hint-text');
+  if(h&&h.id!==lastH){lastH=h.id;el.textContent='› '+h.text;}
+  else if(!h&&lastH){shownH.add(lastH);lastH='';el.textContent='';}
+}
+
+// ══════════════════════════════════════════════════════════
+// ACTIONS
+// ══════════════════════════════════════════════════════════
+function doHunt(){
+  const p=ap();
+  const supMult=getSupplyMult();
+  const heatMult=getHeatYieldMult();
+  const base=Math.floor((10+G.crew.length*5)*p.danger*0.55*(0.7+Math.random()*0.65)*G.huntMult*supMult*heatMult);
+  earn(base,'Bounty on '+p.name+'.');
+  addHeat(4+Math.random()*3);
+  addMomentum(base*0.01);
+  huntEffect();
+  document.getElementById('btn-hunt').classList.remove('pulse');
+  renderStats();checkMilestones();updateHeatDisplay();
+}
+function doTrade(){
+  if(G.fuel<8){addLog('Need 8 fuel for trade run.','bad');return;}
+  const p=ap();
+  const supMult=getSupplyMult();
+  consumeFuel(8);
+  const amt=Math.floor(35*p.trade*(1+G.tradeBonus)*G.tradeMult*(0.6+Math.random()*0.85)*supMult);
+  earn(amt,'Trade: '+p.name+'.');
+  addMomentum(amt*0.005);
+  renderStats();checkMilestones();updateFuelDisplay();
+}
+function doSalvage(){
+  if(G.fuel<4){addLog('Need 4 fuel for salvage.','bad');return;}
+  consumeFuel(4);
+  const amt=Math.floor(22*(1+G.salvageBonus)*G.salvageMult*(0.4+Math.random()*1.2));
+  earn(amt,'Debris cleared.');
+  addMomentum(amt*0.003);
+  renderStats();updateFuelDisplay();
+}
+function doNegotiate(){
+  if(G.woolong<60){addLog('Need 60₩.','bad');return;}
+  G.woolong-=60;
+  const amt=Math.floor(350+Math.random()*700);
+  earn(amt,'Syndicate deal.');
+  addHeat(8);
+  addMomentum(amt*0.002);
+  renderStats();
+}
+
+// ══════════════════════════════════════════════════════════
+// INTEL
+// ══════════════════════════════════════════════════════════
+const INTEL=[
+  {id:'i1',name:'Bounty Network',    desc:'Auto-hunt every 8s.',            cost:400,  done:false,eff:()=>{G.autohunt=true;G.autohuntInterval=8;notify('Bounty network.','good');}},
+  {id:'i2',name:'Trade Route Data',  desc:'Trade runs ×2.',                  cost:700,  done:false,eff:()=>{G.tradeMult*=2;notify('Trade doubled.','good');}},
+  {id:'i3',name:'Black Market',      desc:'Salvage ×3.',                     cost:1800, done:false,eff:()=>{G.salvageMult*=3;notify('Black market.','good');}},
+  {id:'i4',name:'Syndicate Contact', desc:'Negotiate unlocked. Red Dragon.', cost:3000, done:false,eff:()=>{G.races[1].known=true;G.negotiate=true;document.getElementById('btn-negotiate').style.display='';notify('Red Dragon contact.','good');renderRaces();}},
+  {id:'i5',name:'Crew Network',      desc:'Reroll cost -60%.',               cost:5000, done:false,eff:()=>{G.rerollCost=Math.floor(G.rerollCost*0.4);notify('Crew network.','good');}},
+  {id:'i6',name:'Fuel Black Market', desc:'Buy 50 fuel for 100₩.',           cost:800,  done:false,eff:()=>{notify('Fuel market open.','good');}},
+  {id:'i7',name:'Supply Network',    desc:'Buy 50 supply for 150₩.',         cost:1000, done:false,eff:()=>{notify('Supply market open.','good');}},
+  {id:'i8',name:'ISSP Bypass',       desc:'ISSP events cost -50%.',          cost:8000, done:false,eff:()=>{G.prestigeData.isspBypass=true;notify('ISSP bypass.','good');}},
+  {id:'i9',name:'Unknown Frequency', desc:'Alien race revealed. WPS +20%.',  cost:40000,done:false,req:'i4',eff:()=>{G.races[4].known=true;G.wps*=1.2;notify('Unknown contact.','good');renderRaces();}},
+];
+function renderIntel(){
+  const vis=INTEL.filter(t=>{
+    if(t.done)return true;
+    const prev=t.req?INTEL.find(x=>x.id===t.req)?.done:true;
+    return prev!==false;
+  });
+  document.getElementById('intel-list').innerHTML=vis.map(t=>{
+    if(t.done)return`<div class="tech-item"><div><div class="ti-name">${t.name}</div><div class="ti-desc">${t.desc}</div></div><span class="ti-done">✓</span></div>`;
+    const pct=Math.min(100,G.woolong/t.cost*100);
+    // Special: fuel/supply buy buttons
+    const extraBtn=t.id==='i6'&&t.done?`<button class="btn" onclick="buyFuel()" style="margin-top:3px;font-size:10px;">Buy 50 fuel (100₩)</button>`:'';
+    const extraBtn2=t.id==='i7'&&t.done?`<button class="btn" onclick="buySupply()" style="margin-top:3px;font-size:10px;">Buy 50 supply (150₩)</button>`:'';
+    return`<div class="tech-item"><div style="flex:1"><div class="ti-name">${t.name}</div><div class="ti-desc">${t.desc}</div><div class="mini-bar"><div class="mini-bar-fill" style="width:${pct}%"></div></div></div><button class="btn" style="width:auto;margin:0 0 0 6px;padding:3px 7px;font-size:9px;" onclick="buyIntel('${t.id}')" ${G.woolong<t.cost?'disabled':''}>${fmt(t.cost)}₩</button></div>${extraBtn}${extraBtn2}`;
+  }).join('');
+  // Add buy fuel/supply buttons if intel done
+  const fuelI=INTEL.find(x=>x.id==='i6');
+  const supI=INTEL.find(x=>x.id==='i7');
+  if(fuelI?.done||supI?.done){
+    let extra='<div class="div"></div>';
+    if(fuelI?.done)extra+=`<button class="btn fuel-btn" onclick="buyFuel()"><span>Buy Fuel (50)</span><span class="cost" style="color:var(--fuel)">100₩</span></button>`;
+    if(supI?.done)extra+=`<button class="btn" onclick="buySupply()"><span>Buy Supply (50)</span><span class="cost" style="color:var(--supply)">150₩</span></button>`;
+    document.getElementById('intel-list').innerHTML+=extra;
+  }
+}
+function buyIntel(id){
+  const t=INTEL.find(x=>x.id===id);
+  if(!t||t.done||G.woolong<t.cost)return;
+  G.woolong-=t.cost;t.done=true;t.eff();
+  addLog('Intel: '+t.name,'good');renderIntel();renderStats();
+}
+function buyFuel(){if(G.woolong<100){addLog('Need 100₩.','bad');return;}G.woolong-=100;G.fuel=Math.min(G.fuelCap,G.fuel+50);addLog('Fuel purchased.','fuel');updateFuelDisplay();renderStats();}
+function buySupply(){if(G.woolong<150){addLog('Need 150₩.','bad');return;}G.woolong-=150;G.supply=Math.min(G.supplyCap,G.supply+50);addLog('Supplies loaded.','good');updateSupplyDisplay();renderStats();}
+
+// ══════════════════════════════════════════════════════════
+// RENDER HELPERS
+// ══════════════════════════════════════════════════════════
+function fmt(n){if(n>=1e12)return(n/1e12).toFixed(2)+'T';if(n>=1e9)return(n/1e9).toFixed(2)+'B';if(n>=1e6)return(n/1e6).toFixed(2)+'M';if(n>=1e3)return(n/1e3).toFixed(1)+'K';return Math.floor(n)+'';}
+function earn(a,m){G.woolong+=a;G.totalEarned+=a;if(m)addLog(m+' +'+fmt(a)+'₩','good');}
+function addLog(m,c){const log=document.getElementById('log');const d=document.createElement('div');d.innerHTML=`<span class="log-time">[${ft(G.tick)}]</span><span class="${c?'log-'+c:''}">${m}</span>`;log.prepend(d);while(log.children.length>70)log.removeChild(log.lastChild);}
+function ft(s){const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sc=Math.floor(s%60);return h>0?h+'h'+String(m).padStart(2,'0')+'m':String(m).padStart(2,'0')+':'+String(sc).padStart(2,'0');}
+function notify(m,type){const el=document.getElementById('notif');const d=document.createElement('div');d.className='notif-item'+(type?' '+type:'');d.textContent=m;el.appendChild(d);setTimeout(()=>d.remove(),3300);}
+function ap(){return G.planets.find(p=>p.id===G.activePlanetId)||G.planets[0];}
+let storyT=0;
+function tickStory(dt){storyT+=dt;if(storyT>85+Math.random()*110){storyT=0;addLog(STORY_LINES[Math.floor(Math.random()*STORY_LINES.length)],'story');}}
+
+function renderHireList(){
+  if(!G.hirePool.length){document.getElementById('hire-list').innerHTML='<div style="font-size:10px;color:var(--text2);padding:3px 0 5px;">No recruits. Refresh to find crew.</div>';return;}
+  document.getElementById('hire-list').innerHTML=G.hirePool.map((r,i)=>{
+    const def=RACES[r.race];
+    const can=G.woolong>=r.cost&&G.crew.length<G.crewCap;
+    const perks=[];
+    if(def.bonuses.tradeBonus)perks.push('+'+Math.round(def.bonuses.tradeBonus*100)+'% trade');
+    if(def.bonuses.huntMult)perks.push('+'+Math.round(def.bonuses.huntMult*100)+'% bounty');
+    if(def.bonuses.salvageBonus)perks.push('+'+Math.round(def.bonuses.salvageBonus*100)+'% salvage');
+    if(def.bonuses.wpsMulti)perks.push('+'+Math.round(def.bonuses.wpsMulti*100)+'% wps');
+    if(def.bonuses.fuelBonus)perks.push('fuel regen');
+    if(def.bonuses.supplyBonus)perks.push('supply regen');
+    if(def.bonuses.eventShield)perks.push('event shield');
+    if(def.bonuses.heatResist)perks.push('heat resist');
+    return`<div class="hire-card${can?'':' cant'}" onclick="${can?'hireCrew('+i+')':''}">
+      <div class="hire-name">${r.name} <span class="rtag ${r.race}">${def.label}</span></div>
+      <div class="hire-race-line">${r.flav}</div>
+      <div class="hire-perks">sk${r.skill} · +${r.wps}/s · HP:${r.hp}${perks.length?' · '+perks.join(', '):''}</div>
+      <div class="hire-cost-line">${fmt(r.cost)}₩</div>
+    </div>`;
+  }).join('');
+}
+function renderCrewList(){
+  document.getElementById('crew-list').innerHTML=G.crew.length
+    ?G.crew.map(c=>{
+      const hp=c.currentHp/c.maxHp;
+      const hpCol=hp>0.6?'var(--green)':hp>0.3?'var(--accent)':'var(--red)';
+      return`<div class="crew-card race-${c.race}${hp<0.4?' injured':''}">
+        <div class="crew-name">${c.name} <span class="rtag ${c.race}">${RACES[c.race]?.label||c.race}</span></div>
+        <div class="crew-meta">${c.flav}</div>
+        <div class="crew-stats-row">
+          <span class="cs">sk<b>${c.skill}</b></span>
+          <span class="cs">+<b>${c.wpsContrib.toFixed(1)}</b>/s</span>
+          <span class="cs">HP:<b>${Math.floor(c.currentHp)}/${c.maxHp}</b></span>
+        </div>
+        <div class="crew-hp-bar"><div class="crew-hp-fill" style="width:${hp*100}%;background:${hpCol};"></div></div>
+      </div>`;
+    }).join('')
+    :'<div style="font-size:10px;color:var(--text2);padding:4px 0;">No crew. The Bebop runs on spite.</div>';
+}
+function renderBuildings(){
+  let html='';
+  const cats=[['crew','Crew'],['logistics','Logistics'],['combat','Combat'],['trade','Trade']];
+  cats.forEach(([cat,label])=>{
+    const bs=BUILDING_DEFS.filter(b=>b.cat===cat);
+    if(!bs.length)return;
+    html+=`<div class="bld-section-title">${label}</div>`;
+    bs.forEach(b=>{
+      const cost=getBuildingCost(b);
+      const maxed=b.owned>=b.max;
+      const can=!maxed&&G.woolong>=cost;
+      html+=`<div class="bld-card">
+        <div class="bld-name"><span>${b.name}</span><span class="bld-count">${b.owned}/${b.max}</span></div>
+        <div class="bld-desc">${b.desc}</div>
+        <div class="bld-cost">${maxed?'MAX LEVEL':fmt(cost)+'₩'}</div>
+        ${!maxed?`<button class="btn" style="margin-top:4px;font-size:10px;" onclick="buyBuilding('${b.id}')" ${can?'':'disabled'}>${can?'Build':'Need '+fmt(cost)+'₩'}</button>`:''}
+      </div>`;
+    });
+  });
+  document.getElementById('buildings-list').innerHTML=html;
+}
+function renderStatsList(){
+  const p=ap();
+  const supMult=getSupplyMult();
+  document.getElementById('stats-list').innerHTML=`
+    <div class="stat-row"><span class="stat-label">Woolong</span><span class="stat-val warn">${fmt(G.woolong)}₩</span></div>
+    <div class="stat-row"><span class="stat-label">Total earned</span><span class="stat-val">${fmt(G.totalEarned)}₩</span></div>
+    <div class="stat-row"><span class="stat-label">Passive /s</span><span class="stat-val good">${G.wps.toFixed(2)}/s</span></div>
+    <div class="stat-row"><span class="stat-label">Supply mult</span><span class="stat-val ${supMult>0.7?'good':supMult>0.4?'warn':'bad'}">${Math.round(supMult*100)}%</span></div>
+    <div class="stat-row"><span class="stat-label">Fuel regen</span><span class="stat-val fuel">+${G.fuelRegen.toFixed(1)}/s</span></div>
+    <div class="stat-row"><span class="stat-label">Trade bonus</span><span class="stat-val warn">+${Math.round(G.tradeBonus*100)}%</span></div>
+    <div class="stat-row"><span class="stat-label">Trade ×</span><span class="stat-val warn">${G.tradeMult}×</span></div>
+    <div class="stat-row"><span class="stat-label">Bounty ×</span><span class="stat-val warn">${G.huntMult.toFixed(2)}×</span></div>
+    <div class="stat-row"><span class="stat-label">Heat</span><span class="stat-val ${G.heat>60?'bad':G.heat>30?'warn':'good'}">${Math.floor(G.heat)} — ${HEAT_RANKS[getHeatRank()]}</span></div>
+    <div class="stat-row"><span class="stat-label">Location</span><span class="stat-val">${p.name}</span></div>
+    <div class="stat-row"><span class="stat-label">Crew cap</span><span class="stat-val">${G.crew.length}/${G.crewCap}</span></div>
+    <div class="stat-row"><span class="stat-label">Prestige runs</span><span class="stat-val purple">${G.prestigeCount}</span></div>
+    <div class="stat-row"><span class="stat-label">Drift Points</span><span class="stat-val purple">${dp}</span></div>
+    <div class="stat-row"><span class="stat-label">Play time</span><span class="stat-val">${ft(G.tick)}</span></div>
+  `;
+}
+function renderStats(){
+  document.getElementById('woolong-display').textContent=fmt(G.woolong)+' ₩';
+  document.getElementById('wps-display').textContent=G.wps.toFixed(1);
+  document.getElementById('btn-hunt').disabled=false;
+  document.getElementById('btn-trade').disabled=G.fuel<8;
+  document.getElementById('btn-salvage').disabled=G.fuel<4;
+  renderTechTree();renderIntel();renderPlanets();renderStatsList();updateHint();updateGoal();renderMilestones();renderBuildings();renderCrewList();renderHireList();updateCrewCapDots();
+}
+
+const TG={ship:['actions','crew','buildings','stats'],nav:['planets','galaxy','races','milestones'],res:['tech','intel','prestige']};
+function switchTab(g,t){TG[g].forEach(x=>{const s=document.getElementById(g+'-'+x),b=document.getElementById('tab-'+g+'-'+x);if(s)s.classList.toggle('visible',x===t);if(b)b.classList.toggle('active',x===t);});}
+
+function renderPlanets(){
+  const el=document.getElementById('planet-list');
+  const visSys=Object.keys(G.systems).filter(k=>G.systems[k].unlocked);
+  let html='';
+  visSys.forEach(sys=>{
+    const inSys=G.planets.filter(p=>p.system===sys);
+    const unlocked=inSys.filter(p=>p.unlocked);
+    const nextLocked=inSys.filter(p=>!p.unlocked).sort((a,b)=>a.unlockCost-b.unlockCost)[0];
+    [...unlocked,...(nextLocked?[nextLocked]:[])].forEach(p=>{
+      const dpips=Array.from({length:5},(_,d)=>`<span class="dpip ${d<p.danger?'d'+p.danger:''}"></span>`).join('');
+      if(!p.unlocked){
+        const pct=Math.min(100,G.woolong/p.unlockCost*100);
+        html+=`<div class="planet-card locked"><div class="p-name">${p.name} <span class="rbadge">locked</span></div><div class="p-sub">${p.sub}</div><button class="btn" style="margin-top:5px;font-size:10px;" onclick="unlockPlanet('${p.id}')" ${G.woolong<p.unlockCost?'disabled':''}>${fmt(p.unlockCost)}₩ unlock</button><div class="mini-bar" style="margin-top:3px;"><div class="mini-bar-fill" style="width:${pct}%"></div></div></div>`;
+      }else{
+        html+=`<div class="planet-card${p.active?' active':''}" onclick="selectPlanet('${p.id}')"><div class="p-name">${p.name}${p.races.map(r=>`<span class="rbadge">${r}</span>`).join('')}</div><div class="p-sub">${p.sub}</div><div class="p-stats"><div class="pst"><b>${fmt(p.pop)||'?'}</b> pop</div><div class="pst"><b>${p.trade.toFixed(1)}×</b></div><div class="pst"><span class="danger-pips">${dpips}</span></div></div></div>`;
+      }
+    });
+  });
+  el.innerHTML=html;
+}
+function unlockPlanet(id){const p=G.planets.find(x=>x.id===id);if(!p||G.woolong<p.unlockCost)return;G.woolong-=p.unlockCost;p.unlocked=true;addLog(p.name+' route established.','good');checkMilestones();renderPlanets();renderStats();}
+function selectPlanet(id){const p=G.planets.find(x=>x.id===id);if(!p||!p.unlocked)return;G.planets.forEach(x=>x.active=false);p.active=true;G.activePlanetId=id;G.activeSystem=p.system;document.getElementById('active-planet-name').textContent=p.name;document.getElementById('hdr-system').textContent=G.systems[p.system].name.toUpperCase();addLog('Course set for '+p.name+'.');renderPlanets();}
+function renderGalaxy(){
+  document.getElementById('galaxy-map').innerHTML=Object.entries(G.systems).map(([id,s])=>`
+    <div class="sys-node${!s.unlocked?' locked':''} ${G.activeSystem===id?'active':''}" style="left:${s.x}%;top:${s.y}%;" onclick="selectSystem('${id}')">
+      <div class="sys-dot"></div>
+      <div class="sys-label">${s.name}${!s.unlocked?'<br><span style="font-size:7px;color:var(--text2)">'+fmt(s.unlockCost)+'₩</span>':''}</div>
+    </div>`).join('');
+  const next=Object.entries(G.systems).filter(([,s])=>!s.unlocked).sort((a,b)=>a[1].unlockCost-b[1].unlockCost)[0];
+  document.getElementById('galaxy-info').innerHTML=next?`Next: <span style="color:var(--accent)">${next[1].name}</span> — ${fmt(next[1].unlockCost)}₩`:`<span style="color:var(--green)">All systems charted.</span>`;
+}
+function selectSystem(id){const s=G.systems[id];if(!s.unlocked){addLog(s.name+' — not accessible.','warn');return;}G.activeSystem=id;const first=G.planets.find(p=>p.system===id&&p.unlocked);if(first)selectPlanet(first.id);renderPlanets();renderGalaxy();}
+function renderRaces(){document.getElementById('race-list').innerHTML=G.races.map(r=>r.known?`<div class="race-item"><div class="race-name">${r.name}</div><div class="race-desc">${r.desc}</div></div>`:`<div class="race-item"><div class="race-unk">??? — Signal detected. Source unverified.</div></div>`).join('');}
+function renderAll(){renderHireList();renderCrewList();renderBuildings();renderPlanets();renderGalaxy();renderRaces();renderTechTree();renderIntel();renderStats();renderEvents();renderPrestigeList();renderMilestones();updateCrewCapDots();updateFuelDisplay();updateSupplyDisplay();updateHeatDisplay();}
+
+// ══════════════════════════════════════════════════════════
+// GAME STATE
+// ══════════════════════════════════════════════════════════
+const G={
+  woolong:0,wps:0,tick:0,totalEarned:0,
+  crew:[],hirePool:[],rerollCost:50,totalHired:0,
+  crewCap:3,crewRegen:0,crewDmgReduce:0,
+  activeSystem:'sol',activePlanetId:'mars',
+  tradeBonus:0,salvageBonus:0,tradeMult:1,salvageMult:1,huntMult:1,
+  autohunt:false,autohuntTimer:0,autohuntInterval:10,
+  negotiate:false,aiSalvage:false,aiSalvageTimer:0,
+  // FUEL
+  fuel:50,fuelCap:100,fuelRegen:0.2,
+  // SUPPLY
+  supply:80,supplyCap:100,supplyRegen:0,supplyDecayMult:1,
+  // HEAT
+  heat:0,heatDecayBonus:0,
+  // PRESTIGE
+  prestigeCount:0,prestigeData:{},pdHireCostMult:1,pdFreeFirst:false,pdFreeBuild:false,
+  // SAVE/LOAD helpers
+  tech:[],events:[],eventTimer:0,eventInterval:40,
+  systems:{
+    sol:    {name:'Sol System',      x:48,y:52,unlocked:true, unlockCost:0},
+    proxima:{name:'Proxima Centauri',x:74,y:28,unlocked:false,unlockCost:8000},
+    sirius: {name:'Sirius Belt',     x:24,y:26,unlocked:false,unlockCost:20000},
+    kepler: {name:'Kepler Expanse',  x:72,y:74,unlocked:false,unlockCost:60000},
+    vega:   {name:'Vega Frontier',   x:14,y:68,unlocked:false,unlockCost:200000},
+  },
+  planets:[
+    {id:'mars',    name:'Mars',     sub:'Terraformed colony. The old red.',         system:'sol',    pop:120000,trade:1.0,danger:1,unlocked:true, unlockCost:0,    races:['Human'],           active:true },
+    {id:'ganymede',name:'Ganymede', sub:'Agricultural moon. Bell peppers.',         system:'sol',    pop:50000, trade:0.8,danger:1,unlocked:true, unlockCost:0,    races:['Human'],           active:false},
+    {id:'titan',   name:'Titan',    sub:'Industrial hub. Syndicate adjacent.',      system:'sol',    pop:80000, trade:1.3,danger:2,unlocked:false,unlockCost:500,  races:['Human','Syndicate'],active:false},
+    {id:'callisto',name:'Callisto', sub:'ISSP military post. They watch.',          system:'sol',    pop:10000, trade:0.6,danger:3,unlocked:false,unlockCost:1500, races:['ISSP'],            active:false},
+    {id:'vesta6',  name:'Vesta-6',  sub:'Anomalous signal. No registered pop.',     system:'sol',    pop:0,     trade:0.2,danger:4,unlocked:false,unlockCost:6000, races:['???'],             active:false},
+    {id:'proxb',   name:'Prox-B',   sub:'Barren rock. Good for hiding.',            system:'proxima',pop:5000,  trade:0.9,danger:3,unlocked:false,unlockCost:10000,races:['Human','Syndicate'],active:false},
+    {id:'proxc',   name:'Prox-C',   sub:'Underground colony. No questions.',        system:'proxima',pop:30000, trade:1.5,danger:2,unlocked:false,unlockCost:15000,races:['Human'],           active:false},
+    {id:'siriusd', name:'Sirius-D', sub:'Trader Guild waystation.',                 system:'sirius', pop:200000,trade:2.2,danger:2,unlocked:false,unlockCost:25000,races:['Human','Trader'],  active:false},
+    {id:'keplera', name:'Kepler-A', sub:'Unknown civilisation. Do not hail.',       system:'kepler', pop:0,     trade:1.8,danger:5,unlocked:false,unlockCost:70000,races:['???'],             active:false},
+    {id:'vega1',   name:'Vega Prime',sub:'Frontier outpost. End of the map.',       system:'vega',   pop:2000,  trade:1.1,danger:4,unlocked:false,unlockCost:150000,races:['Human','Unknown'],active:false},
+  ],
+  races:[
+    {id:'human',    name:'Human',               desc:'Standard colonial population. Reliable, predictable. Most of the belt.',           known:true },
+    {id:'syndicate',name:'Red Dragon Syndicate', desc:'Criminal cartel. Dangerous to know. More dangerous to owe.',                       known:false},
+    {id:'issp',     name:'ISSP',                 desc:'Inter Solar System Police. Ally or enemy, depending on the cargo manifest.',       known:false},
+    {id:'trader',   name:'Trader Guild',          desc:'Independent merchants. They control the routes. They know it.',                   known:false},
+    {id:'unknown',  name:'Unknown Entity',        desc:'Non-human. Deep space. The scanners don\'t agree on what they\'re reading.',      known:false},
+  ],
+};
+
+// ══════════════════════════════════════════════════════════
+// SAVE / LOAD
+// ══════════════════════════════════════════════════════════
+function saveGame(){
+  try{localStorage.setItem('bebop_v3',JSON.stringify({
+    woolong:G.woolong,totalEarned:G.totalEarned,tick:G.tick,
+    crew:G.crew,hirePool:G.hirePool,rerollCost:G.rerollCost,totalHired:G.totalHired,
+    crewCap:G.crewCap,crewRegen:G.crewRegen,crewDmgReduce:G.crewDmgReduce,
+    activePlanetId:G.activePlanetId,activeSystem:G.activeSystem,
+    tradeBonus:G.tradeBonus,salvageBonus:G.salvageBonus,tradeMult:G.tradeMult,salvageMult:G.salvageMult,huntMult:G.huntMult,
+    autohunt:G.autohunt,negotiate:G.negotiate,wps:G.wps,aiSalvage:G.aiSalvage,autohuntInterval:G.autohuntInterval,
+    fuel:G.fuel,fuelCap:G.fuelCap,fuelRegen:G.fuelRegen,
+    supply:G.supply,supplyCap:G.supplyCap,supplyRegen:G.supplyRegen,supplyDecayMult:G.supplyDecayMult,
+    heat:G.heat,heatDecayBonus:G.heatDecayBonus,
+    prestigeCount:G.prestigeCount,prestigeData:G.prestigeData,pdHireCostMult:G.pdHireCostMult,
+    planetUnlocked:G.planets.map(p=>p.unlocked),planetActive:G.planets.map(p=>p.active),
+    systemUnlocked:Object.keys(G.systems).map(k=>G.systems[k].unlocked),
+    raceKnown:G.races.map(r=>r.known),
+    techDone:TECH_NODES.map(n=>(G.tech.find(t=>t.id===n.id)||{}).done||false),
+    intelDone:INTEL.map(t=>t.done),
+    buildingOwned:BUILDING_DEFS.map(b=>b.owned),
+    seenMs:[...seenMs],dp,
+    dpOwned:PRESTIGE_UPS.map(p=>p.owned),
+  }));}catch(e){}
+}
+function loadGame(){
+  try{
+    const raw=localStorage.getItem('bebop_v3');if(!raw)return;
+    const s=JSON.parse(raw);
+    ['woolong','totalEarned','tick','crew','hirePool','rerollCost','totalHired','crewCap','crewRegen','crewDmgReduce',
+     'activePlanetId','activeSystem','tradeBonus','salvageBonus','tradeMult','salvageMult','huntMult',
+     'autohunt','negotiate','wps','aiSalvage','autohuntInterval',
+     'fuel','fuelCap','fuelRegen','supply','supplyCap','supplyRegen','supplyDecayMult',
+     'heat','heatDecayBonus','prestigeCount','prestigeData','pdHireCostMult'].forEach(k=>{if(s[k]!==undefined)G[k]=s[k];});
+    if(s.planetUnlocked)s.planetUnlocked.forEach((v,i)=>{if(G.planets[i])G.planets[i].unlocked=v;});
+    if(s.planetActive)s.planetActive.forEach((v,i)=>{if(G.planets[i])G.planets[i].active=v;});
+    const sk=Object.keys(G.systems);
+    if(s.systemUnlocked)s.systemUnlocked.forEach((v,i)=>{if(sk[i])G.systems[sk[i]].unlocked=v;});
+    if(s.raceKnown)s.raceKnown.forEach((v,i)=>{if(G.races[i])G.races[i].known=v;});
+    if(s.techDone)s.techDone.forEach((v,i)=>{if(TECH_NODES[i]){let t=G.tech.find(x=>x.id===TECH_NODES[i].id);if(!t){t={id:TECH_NODES[i].id,done:false};G.tech.push(t);}t.done=v;}});
+    if(s.intelDone)s.intelDone.forEach((v,i)=>{if(INTEL[i])INTEL[i].done=v;});
+    if(s.buildingOwned)s.buildingOwned.forEach((v,i)=>{if(BUILDING_DEFS[i])BUILDING_DEFS[i].owned=v;});
+    if(s.seenMs)s.seenMs.forEach(x=>seenMs.add(x));
+    if(s.dp!==undefined)dp=s.dp;
+    if(s.dpOwned)s.dpOwned.forEach((v,i)=>{if(PRESTIGE_UPS[i])PRESTIGE_UPS[i].owned=v;});
+    if(G.negotiate)document.getElementById('btn-negotiate').style.display='';
+    if(seenMs.has('e10m'))document.getElementById('btn-prestige').style.display='';
+    if(G.prestigeCount>0){document.getElementById('hdr-run').style.display='';document.getElementById('hdr-run').textContent='RUN '+G.prestigeCount+' · '+dp+'dp';}
+    const p=G.planets.find(x=>x.id===G.activePlanetId);
+    if(p){document.getElementById('active-planet-name').textContent=p.name;document.getElementById('hdr-system').textContent=G.systems[G.activeSystem].name.toUpperCase();}
+    if(!G.hirePool||!G.hirePool.length)buildHirePool();
+    addLog('Save restored.','good');
+  }catch(e){addLog('Save corrupt. Fresh start.','bad');}
+}
+
+// ══════════════════════════════════════════════════════════
+// MAIN LOOP
+// ══════════════════════════════════════════════════════════
+let lts=0,saveTimer=0;
+function loop(ts){
+  const dt=Math.min((ts-lts)/1000,0.5);lts=ts;
+  G.tick+=dt;
+  const supMult=getSupplyMult();
+  G.woolong+=G.wps*dt*supMult;
+  G.totalEarned+=G.wps*dt*supMult;
+
+  // FUEL regen
+  G.fuel=Math.min(G.fuelCap,G.fuel+G.fuelRegen*dt);
+
+  // SUPPLY decay + regen
+  const decayRate=(0.4+G.crew.length*0.15)*G.supplyDecayMult;
+  G.supply=Math.max(0,G.supply-decayRate*dt+G.supplyRegen*dt);
+
+  // HEAT decay
+  const heatDecay=(0.6+G.heatDecayBonus)*dt;
+  G.heat=Math.max(0,G.heat-heatDecay);
+
+  // Crew HP regen
+  if(G.crewRegen>0){G.crew.forEach(c=>{if(c.currentHp<c.maxHp)c.currentHp=Math.min(c.maxHp,c.currentHp+G.crewRegen*dt);});}
+
+  // Auto-hunt
+  if(G.autohunt){G.autohuntTimer+=dt;if(G.autohuntTimer>=G.autohuntInterval){G.autohuntTimer=0;const p=ap();earn(Math.floor((6+G.crew.length*3)*p.danger*0.45*G.huntMult*supMult),'Auto-hunt:');addHeat(1.5);}}
+
+  // AI Salvage
+  if(G.aiSalvage&&G.fuel>=4){G.aiSalvageTimer=(G.aiSalvageTimer||0)+dt;if(G.aiSalvageTimer>=12){G.aiSalvageTimer=0;consumeFuel(4);earn(Math.floor(18*(1+G.salvageBonus)*G.salvageMult*supMult),'AI salvage:');}}
+
+  // Events
+  G.eventTimer+=dt;
+  if(G.eventTimer>=G.eventInterval){G.eventTimer=0;G.eventInterval=(30+Math.random()*25)/getHeatEventMult();if(Math.random()<0.6)spawnEvent();}
+  tickEvents(dt);
+  tickMomentum(dt);
+  tickStory(dt);
+
+  // Checks
+  checkMilestones();
+
+  // Display updates (every frame)
+  document.getElementById('woolong-display').textContent=fmt(G.woolong)+' ₩';
+  document.getElementById('wps-display').textContent=(G.wps*supMult).toFixed(1);
+  updateFuelDisplay();
+  updateSupplyDisplay();
+  updateHeatDisplay();
+
+  // Slower updates
+  saveTimer+=dt;
+  if(Math.floor(G.tick)%8===0&&Math.floor(G.tick)!==loop._ls){
+    loop._ls=Math.floor(G.tick);
+    renderTechTree();renderIntel();renderPlanets();renderStatsList();updateHint();updateGoal();renderMilestones();
+  }
+  if(saveTimer>=30){saveTimer=0;saveGame();}
+
+  requestAnimationFrame(loop);
+}
+loop._ls=-1;
+
+// ══════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════
+loadGame();
+buildHirePool();
+renderAll();
+addLog('Bebop engines nominal.');
+addLog('Sol system · Mars orbit · Board active.');
+requestAnimationFrame(ts=>{lts=ts;requestAnimationFrame(loop);});
+startIntro();
+</script>
+</body>
+</html>
